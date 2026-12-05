@@ -1,0 +1,279 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:talktime/core/constants/app_constants.dart';
+import 'package:talktime/core/localization/app_localizations.dart';
+import 'package:talktime/core/providers/locale_provider.dart';
+import 'package:talktime/core/providers/theme_provider.dart';
+import 'package:talktime/core/theme/app_spacing.dart';
+import 'package:talktime/core/widgets/accessible_action_button.dart';
+import 'package:talktime/core/widgets/accessible_card.dart';
+import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
+import 'package:talktime/features/talking_clock/services/background_clock_bridge.dart';
+import 'package:talktime/features/watch_faces/presentation/widgets/wallpaper_picker_sheet.dart';
+
+class FeaturesHubScreen extends ConsumerWidget {
+  const FeaturesHubScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final HomeDashboardState dashboardState = ref.watch(homeDashboardProvider);
+    final HomeDashboardNotifier dashboardNotifier =
+        ref.read(homeDashboardProvider.notifier);
+    final ThemeSettingsState themeState = ref.watch(themeSettingsProvider);
+    final DateTime now = ref.watch(liveClockProvider);
+    final AppLocalizations l10n = ref.watch(l10nProvider);
+    final BackgroundClockService bgService =
+        ref.read(backgroundClockServiceProvider);
+
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+    final DateTime? nextTime = dashboardState.computeNextAnnouncementTime(now);
+
+    final String nextAnnouncementText;
+    if (!dashboardState.talkingClockEnabled || nextTime == null) {
+      nextAnnouncementText = l10n.text('announcements_paused');
+    } else {
+      final String formattedNext = dashboardState.use24HourFormat
+          ? DateFormat('HH:mm').format(nextTime)
+          : DateFormat('h:mm a').format(nextTime);
+      nextAnnouncementText = l10n.nextAnnouncementLabel(formattedNext);
+    }
+
+    final String windowSummary = dashboardState.speakingWindowEnabled
+        ? ' • ${dashboardState.windowStartTimeOfDay.format(context)} – ${dashboardState.windowEndTimeOfDay.format(context)}'
+        : '';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Semantics(
+          header: true,
+          child: Text(l10n.text('features_hub')),
+        ),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            // 1. Talking Clock & Background Engine Card
+            AccessibleCard(
+              enableHaptics: themeState.hapticFeedbackEnabled,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: dashboardState.talkingClockEnabled
+                              ? colorScheme.primary.withValues(alpha: 0.16)
+                              : colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          dashboardState.talkingClockEnabled
+                              ? Icons.volume_up_rounded
+                              : Icons.volume_off_rounded,
+                          color: dashboardState.talkingClockEnabled
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              dashboardState.talkingClockEnabled
+                                  ? l10n.text('talking_clock_active')
+                                  : l10n.text('talking_clock_off'),
+                              style: theme.textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              nextAnnouncementText,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: dashboardState.talkingClockEnabled
+                                    ? colorScheme.primary
+                                    : colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch.adaptive(
+                        value: dashboardState.talkingClockEnabled,
+                        onChanged: (value) {
+                          if (themeState.hapticFeedbackEnabled) {
+                            HapticFeedback.selectionClick();
+                          }
+                          dashboardNotifier.toggleTalkingClock(value);
+                        },
+                      ),
+                    ],
+                  ),
+                  const Divider(),
+                  Text(
+                    l10n.text('background_service_title'),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.text('background_service_desc'),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  AccessibleActionButton(
+                    label: l10n.text('battery_opt_button'),
+                    icon: Icons.battery_saver_rounded,
+                    isPrimary: false,
+                    enableHaptics: themeState.hapticFeedbackEnabled,
+                    onPressed: bgService.requestUnrestrictedBattery,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 2. Announcement Schedule & Active Hours Range
+            _FeatureNavCard(
+              icon: Icons.record_voice_over_rounded,
+              accentColor: colorScheme.primary,
+              title: l10n.text('schedule_title'),
+              subtitle:
+                  '${l10n.intervalLabel(dashboardState.intervalMinutes)}$windowSummary',
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () => context.push(AppConstants.schedulerRoute),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 3. Watch Face Gallery (20 Faces)
+            _FeatureNavCard(
+              icon: Icons.watch_rounded,
+              accentColor: colorScheme.primary,
+              title: l10n.text('watch_faces'),
+              subtitle:
+                  '10 Analog + 10 Digital • ${dashboardState.activeWatchFace.name}',
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () => context.push(AppConstants.watchFacesRoute),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 4. Clock Background Photo
+            _FeatureNavCard(
+              icon: Icons.wallpaper_rounded,
+              accentColor: colorScheme.primary,
+              title: l10n.text('background_photo'),
+              subtitle: l10n.text('background_photo_desc'),
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () {
+                showModalBottomSheet<void>(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (_) => const WallpaperPickerSheet(),
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 5. Birthday & Date Reminders
+            _FeatureNavCard(
+              icon: Icons.cake_rounded,
+              accentColor: colorScheme.secondary,
+              title: l10n.text('reminders_title'),
+              subtitle: l10n.text('reminders_subtitle'),
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () => context.push(AppConstants.remindersRoute),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 6. World Clock, Stopwatch & Timer
+            _FeatureNavCard(
+              icon: Icons.timer_rounded,
+              accentColor: colorScheme.primary,
+              title: l10n.text('utilities_title'),
+              subtitle: l10n.text('utilities_subtitle'),
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () => context.push(AppConstants.utilitiesRoute),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 7. Settings & Languages
+            _FeatureNavCard(
+              icon: Icons.settings_rounded,
+              accentColor: colorScheme.primary,
+              title: l10n.text('settings'),
+              subtitle: l10n.text('language_section'),
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () => context.push(AppConstants.settingsRoute),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FeatureNavCard extends StatelessWidget {
+  const _FeatureNavCard({
+    required this.icon,
+    required this.accentColor,
+    required this.title,
+    required this.subtitle,
+    required this.hapticEnabled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color accentColor;
+  final String title;
+  final String subtitle;
+  final bool hapticEnabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+
+    return AccessibleCard(
+      onTap: onTap,
+      enableHaptics: hapticEnabled,
+      semanticLabel: '$title. $subtitle',
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: accentColor, size: 24),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text(subtitle, style: theme.textTheme.bodyMedium),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.chevron_right_rounded,
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ],
+      ),
+    );
+  }
+}

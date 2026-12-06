@@ -4,7 +4,7 @@ enum WatchFaceCategory {
 }
 
 enum WatchFaceRenderStyle {
-  // 10 Unique Analog Watch Faces
+  // Original 10 Analog Watch Faces
   classicDress,
   bauhausModern,
   romanHeritage,
@@ -16,7 +16,19 @@ enum WatchFaceRenderStyle {
   artDecoSunburst,
   nordicRegulator,
 
-  // 10 Unique Digital Watch Faces
+  // 10 New Smartwatch Luxury & Artistic Analog Faces
+  obsidianGoldChrono,
+  crimsonTelemetrySport,
+  sakuraMidnightBlossom,
+  steampunkTourbillon,
+  cobaltSunburstMinimal,
+  lunarEclipseStarfield,
+  sunsetPeakSilhouette,
+  ivoryHeritageClassic,
+  prismNeonHalo,
+  carbonFiberRacing,
+
+  // Original 10 Digital Watch Faces
   digitalChronometer,
   retroFlip,
   sevenSegmentLed,
@@ -27,6 +39,18 @@ enum WatchFaceRenderStyle {
   swissTypographic,
   auroraGlass,
   imperialGold,
+
+  // 10 New Futuristic Smartwatch Digital Faces
+  cyberCircuitHud,
+  velocitySportSlash,
+  nebulaWaveFlow,
+  pixelAlpineNight,
+  synthwaveNeonSkyline,
+  tacticalTelemetryGrid,
+  orbitalEarthHorizon,
+  mechaArmorCore,
+  sovereignGoldRibbon,
+  halftoneDotMatrix,
 }
 
 class WatchFaceDescriptor {
@@ -47,7 +71,7 @@ class WatchFaceDescriptor {
   bool get isAnalog => category == WatchFaceCategory.analog;
 
   static const List<WatchFaceDescriptor> allFaces = [
-    // ==================== 10 ANALOG WATCH FACES ====================
+    // ==================== 20 ANALOG WATCH FACES ====================
     WatchFaceDescriptor(
       id: 'classic_dress',
       name: 'Classic Dress',
@@ -118,8 +142,79 @@ class WatchFaceDescriptor {
       description: 'Separate upper hour sub-dial, sweep minute & lower seconds',
       renderStyle: WatchFaceRenderStyle.nordicRegulator,
     ),
+    // 10 New Smartwatch Analog Faces
+    WatchFaceDescriptor(
+      id: 'obsidian_gold_chrono',
+      name: 'Obsidian Gold Chrono',
+      category: WatchFaceCategory.analog,
+      description: 'Matte black dial, gold Roman numerals & triple gold sub-dials',
+      renderStyle: WatchFaceRenderStyle.obsidianGoldChrono,
+    ),
+    WatchFaceDescriptor(
+      id: 'crimson_telemetry_sport',
+      name: 'Crimson Telemetry Sport',
+      category: WatchFaceCategory.analog,
+      description: 'Red outer track, crisp numerals & dual sport sub-dials',
+      renderStyle: WatchFaceRenderStyle.crimsonTelemetrySport,
+    ),
+    WatchFaceDescriptor(
+      id: 'sakura_midnight_blossom',
+      name: 'Sakura Midnight Blossom',
+      category: WatchFaceCategory.analog,
+      description: 'Pitch-black dial with gold indices & pink cherry blossoms',
+      renderStyle: WatchFaceRenderStyle.sakuraMidnightBlossom,
+    ),
+    WatchFaceDescriptor(
+      id: 'steampunk_tourbillon',
+      name: 'Steampunk Tourbillon',
+      category: WatchFaceCategory.analog,
+      description: 'Interlocking bronze-gold gearworks inside a Roman bezel',
+      renderStyle: WatchFaceRenderStyle.steampunkTourbillon,
+    ),
+    WatchFaceDescriptor(
+      id: 'cobalt_sunburst_minimal',
+      name: 'Cobalt Sunburst Minimal',
+      category: WatchFaceCategory.analog,
+      description: 'Deep royal-blue sunburst dial with luminous cyan batons',
+      renderStyle: WatchFaceRenderStyle.cobaltSunburstMinimal,
+    ),
+    WatchFaceDescriptor(
+      id: 'lunar_eclipse_starfield',
+      name: 'Lunar Eclipse Starfield',
+      category: WatchFaceCategory.analog,
+      description: 'Starry night sky, Roman chapter ring & full cratered moon',
+      renderStyle: WatchFaceRenderStyle.lunarEclipseStarfield,
+    ),
+    WatchFaceDescriptor(
+      id: 'sunset_peak_silhouette',
+      name: 'Sunset Peak Silhouette',
+      category: WatchFaceCategory.analog,
+      description: 'Amber dusk sky behind alpine mountain ridges & pine silhouettes',
+      renderStyle: WatchFaceRenderStyle.sunsetPeakSilhouette,
+    ),
+    WatchFaceDescriptor(
+      id: 'ivory_heritage_classic',
+      name: 'Ivory Heritage Classic',
+      category: WatchFaceCategory.analog,
+      description: 'Warm cream matte dial with high-legibility dress numerals',
+      renderStyle: WatchFaceRenderStyle.ivoryHeritageClassic,
+    ),
+    WatchFaceDescriptor(
+      id: 'prism_neon_halo',
+      name: 'Prism Neon Halo',
+      category: WatchFaceCategory.analog,
+      description: 'Obsidian dial framed by a luminous violet-to-cyan neon ring',
+      renderStyle: WatchFaceRenderStyle.prismNeonHalo,
+    ),
+    WatchFaceDescriptor(
+      id: 'carbon_fiber_racing',
+      name: 'Carbon Fiber Racing',
+      category: WatchFaceCategory.analog,
+      description: 'Woven carbon-fiber dial, crimson ring & bold metallic numerals',
+      renderStyle: WatchFaceRenderStyle.carbonFiberRacing,
+    ),
 
-    // ==================== 10 DIGITAL WATCH FACES ====================
+    // ==================== 20 DIGITAL WATCH FACES ====================
     WatchFaceDescriptor(
       id: 'digital_chronometer',
       name: 'Precision Chronometer',
@@ -145,7 +240,7 @@ class WatchFaceDescriptor {
       id: 'cyber_neon',
       name: 'Cyber Neon HUD',
       category: WatchFaceCategory.digital,
-      description: 'Glowing neon telemetry frame with corner brackets',
+      description: 'Glowing neon telemetry frame with second progress bar',
       renderStyle: WatchFaceRenderStyle.cyberNeon,
     ),
     WatchFaceDescriptor(
@@ -180,7 +275,7 @@ class WatchFaceDescriptor {
       id: 'aurora_glass',
       name: 'Aurora Horizon',
       category: WatchFaceCategory.digital,
-      description: 'Luminous gradient horizon card with second progress bar',
+      description: 'Luminous gradient horizon card with crisp digits',
       renderStyle: WatchFaceRenderStyle.auroraGlass,
     ),
     WatchFaceDescriptor(
@@ -189,6 +284,77 @@ class WatchFaceDescriptor {
       category: WatchFaceCategory.digital,
       description: 'Champagne-gold double border with horological numerals',
       renderStyle: WatchFaceRenderStyle.imperialGold,
+    ),
+    // 10 New Futuristic Smartwatch Digital Faces
+    WatchFaceDescriptor(
+      id: 'cyber_circuit_hud',
+      name: 'Cyber Circuit HUD',
+      category: WatchFaceCategory.digital,
+      description: 'Electric cyan circuit board traces with glowing readout',
+      renderStyle: WatchFaceRenderStyle.cyberCircuitHud,
+    ),
+    WatchFaceDescriptor(
+      id: 'velocity_sport_slash',
+      name: 'Velocity Sport Slash',
+      category: WatchFaceCategory.digital,
+      description: 'Slanted white & crimson stacked numerals with racing stripes',
+      renderStyle: WatchFaceRenderStyle.velocitySportSlash,
+    ),
+    WatchFaceDescriptor(
+      id: 'nebula_wave_flow',
+      name: 'Nebula Wave Flow',
+      category: WatchFaceCategory.digital,
+      description: 'Luminous violet-blue silk wave curves with ultra-clean digits',
+      renderStyle: WatchFaceRenderStyle.nebulaWaveFlow,
+    ),
+    WatchFaceDescriptor(
+      id: 'pixel_alpine_night',
+      name: 'Pixel Alpine Night',
+      category: WatchFaceCategory.digital,
+      description: 'Retro pixel block numerals above snowy night mountain peaks',
+      renderStyle: WatchFaceRenderStyle.pixelAlpineNight,
+    ),
+    WatchFaceDescriptor(
+      id: 'synthwave_neon_skyline',
+      name: 'Synthwave Neon Skyline',
+      category: WatchFaceCategory.digital,
+      description: 'Magenta-to-cyan neon numerals over a glowing night skyline',
+      renderStyle: WatchFaceRenderStyle.synthwaveNeonSkyline,
+    ),
+    WatchFaceDescriptor(
+      id: 'tactical_telemetry_grid',
+      name: 'Tactical Telemetry Grid',
+      category: WatchFaceCategory.digital,
+      description: 'Segmented cyan HUD modules with date, seconds & timezone',
+      renderStyle: WatchFaceRenderStyle.tacticalTelemetryGrid,
+    ),
+    WatchFaceDescriptor(
+      id: 'orbital_earth_horizon',
+      name: 'Orbital Earth Horizon',
+      category: WatchFaceCategory.digital,
+      description: 'Deep space starfield above a glowing blue Earth horizon arc',
+      renderStyle: WatchFaceRenderStyle.orbitalEarthHorizon,
+    ),
+    WatchFaceDescriptor(
+      id: 'mecha_armor_core',
+      name: 'Mecha Armor Core',
+      category: WatchFaceCategory.digital,
+      description: 'Geometric sci-fi armor plates framing slanted cyan digits',
+      renderStyle: WatchFaceRenderStyle.mechaArmorCore,
+    ),
+    WatchFaceDescriptor(
+      id: 'sovereign_gold_ribbon',
+      name: 'Sovereign Gold Ribbon',
+      category: WatchFaceCategory.digital,
+      description: 'Sweeping golden light ribbons with luxury serif numerals',
+      renderStyle: WatchFaceRenderStyle.sovereignGoldRibbon,
+    ),
+    WatchFaceDescriptor(
+      id: 'halftone_dot_matrix',
+      name: 'Halftone Dot Matrix',
+      category: WatchFaceCategory.digital,
+      description: 'Circular halftone dot-grid stacked hours and minutes',
+      renderStyle: WatchFaceRenderStyle.halftoneDotMatrix,
     ),
   ];
 

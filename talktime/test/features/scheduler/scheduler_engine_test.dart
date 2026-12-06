@@ -19,11 +19,10 @@ void main() {
           AnnouncementSchedule.defaultProfiles();
       const QuietHoursConfig quietHours = QuietHoursConfig(
         enabled: true,
-        startMinutes: 22 * 60, // 10:00 PM
-        endMinutes: 7 * 60, // 7:00 AM
+        startMinutes: 22 * 60,
+        endMinutes: 7 * 60,
       );
 
-      // 8:15 AM -> matches Morning Profile (every 15 min)
       final DateTime morning815 = DateTime(2026, 12, 7, 8, 15);
       final AnnouncementSchedule? m1 = service.findMatchingSchedule(
         timestamp: morning815,
@@ -32,7 +31,6 @@ void main() {
       );
       expect(m1?.id, 'profile_morning');
 
-      // 2:15 PM -> does NOT match Afternoon Profile (every 30 min)
       expect(
         service.findMatchingSchedule(
           timestamp: DateTime(2026, 12, 7, 14, 15),
@@ -42,7 +40,6 @@ void main() {
         isNull,
       );
 
-      // 2:30 PM -> matches Afternoon Profile
       expect(
         service
             .findMatchingSchedule(
@@ -54,7 +51,6 @@ void main() {
         'profile_afternoon',
       );
 
-      // 11:00 PM -> suppressed by overnight Quiet Hours, next match is 7:00 AM next day
       final ScheduledAnnouncementMatch? nextAfterQuiet =
           service.computeNextAnnouncement(
         from: DateTime(2026, 12, 7, 23, 0),
@@ -90,7 +86,6 @@ void main() {
         endMinutes: 7 * 60,
       );
 
-      // Saturday Dec 5, 2026 at 10:00 AM -> skips weekend and picks Monday Dec 7 at 9:00 AM
       final ScheduledAnnouncementMatch? next = service.computeNextAnnouncement(
         from: DateTime(2026, 12, 5, 10, 0),
         schedules: weekdayOnly,
@@ -148,8 +143,8 @@ void main() {
         );
         await tester.pump();
 
-        // Speak time once to create a history entry
-        await tester.tap(find.byKey(const Key('speak_time_now_button')));
+        // Tap full-screen clock once to create a history entry
+        await tester.tap(find.byKey(const Key('hero_clock_card')));
         await tester.pump();
 
         // Open Features Hub -> Announcement Schedule

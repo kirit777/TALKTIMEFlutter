@@ -182,19 +182,31 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 5. Watch Face Gallery (20 Faces)
+            // 5. Watch Face Gallery (40 Faces)
             _FeatureNavCard(
               icon: Icons.watch_rounded,
               accentColor: colorScheme.primary,
               title: l10n.text('watch_faces'),
               subtitle:
-                  '10 Analog + 10 Digital • ${dashboardState.activeWatchFace.name}',
+                  '20 Analog + 20 Digital • ${dashboardState.activeWatchFace.name}',
               hapticEnabled: themeState.hapticFeedbackEnabled,
               onTap: () => context.push(AppConstants.watchFacesRoute),
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 6. Clock Background Photo
+            // 6. Native Home Screen Widgets (Phase 7)
+            _FeatureNavCard(
+              key: const Key('open_widgets_card'),
+              icon: Icons.widgets_rounded,
+              accentColor: colorScheme.primary,
+              title: l10n.text('widgets_title'),
+              subtitle: l10n.text('widgets_subtitle'),
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () => context.push(AppConstants.widgetsRoute),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 7. Clock Background Photo
             _FeatureNavCard(
               icon: Icons.wallpaper_rounded,
               accentColor: colorScheme.primary,
@@ -211,7 +223,7 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 7. Birthday & Date Reminders
+            // 8. Birthday & Date Reminders
             _FeatureNavCard(
               icon: Icons.cake_rounded,
               accentColor: colorScheme.secondary,
@@ -222,7 +234,7 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 8. World Clock, Stopwatch & Timer
+            // 9. World Clock, Stopwatch & Timer
             _FeatureNavCard(
               icon: Icons.timer_rounded,
               accentColor: colorScheme.primary,
@@ -233,7 +245,7 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 9. Settings & Languages
+            // 10. Settings & Languages
             _FeatureNavCard(
               icon: Icons.settings_rounded,
               accentColor: colorScheme.primary,

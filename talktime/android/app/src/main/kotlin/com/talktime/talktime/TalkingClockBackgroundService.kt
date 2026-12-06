@@ -10,6 +10,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.core.app.NotificationCompat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -50,7 +51,33 @@ class TalkingClockBackgroundService : Service(), TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             ttsReady = true
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
+
+                override fun onDone(utteranceId: String?) {
+                    stopIfContinuousScheduleDisabled()
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    stopIfContinuousScheduleDisabled()
+                }
+            })
             speakPending()
+        }
+    }
+
+    private fun stopIfContinuousScheduleDisabled() {
+        val prefs = getSharedPreferences(TalkingClockAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE)
+        val continuousEnabled = prefs.getBoolean(TalkingClockAlarmReceiver.KEY_ENABLED, false)
+        if (!continuousEnabled) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } else {
+                @Suppress("DEPRECATION")
+                stopForeground(true)
+            }
+            stopSelf()
         }
     }
 

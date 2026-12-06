@@ -15,6 +15,18 @@ class StorageKeys {
   static const String announcementIntervalMinutes =
       'pref_announcement_interval_minutes';
 
+  // SharedPreferences Keys - Watch Face Customization & Favorites
+  static const String favoriteWatchFaceIds = 'pref_favorite_watch_face_ids';
+  static const String customClockAccentColor = 'pref_custom_clock_accent_color';
+  static const String customClockDialColor = 'pref_custom_clock_dial_color';
+  static const String clockTypographyStyle = 'pref_clock_typography_style';
+
+  // SharedPreferences Keys - Home Screen Widgets (Phase 7)
+  static const String widgetShowDate = 'pref_widget_show_date';
+  static const String widgetTapSpeaksImmediately =
+      'pref_widget_tap_speaks_immediately';
+  static const String widgetDarkTheme = 'pref_widget_dark_theme';
+
   // SharedPreferences Keys - Active Speaking Hours Window
   static const String speakingWindowEnabled = 'pref_speaking_window_enabled';
   static const String speakingWindowStartMinutes =
@@ -22,7 +34,7 @@ class StorageKeys {
   static const String speakingWindowEndMinutes =
       'pref_speaking_window_end_minutes';
 
-  // SharedPreferences Keys - Quiet Hours & Daily Briefing (Phase 5)
+  // SharedPreferences Keys - Quiet Hours & Daily Briefing
   static const String quietHoursEnabled = 'pref_quiet_hours_enabled';
   static const String quietHoursStartMinutes = 'pref_quiet_hours_start_minutes';
   static const String quietHoursEndMinutes = 'pref_quiet_hours_end_minutes';

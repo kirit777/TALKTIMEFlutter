@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:talktime/core/theme/app_spacing.dart';
 import 'package:talktime/features/clock_engine/domain/clock_snapshot.dart';
+import 'package:talktime/features/watch_faces/domain/watch_face_customization.dart';
 import 'package:talktime/features/watch_faces/domain/watch_face_descriptor.dart';
 import 'package:talktime/features/watch_faces/widgets/analog_watch_face_painter.dart';
 import 'package:talktime/features/watch_faces/widgets/painters/digital_watch_faces.dart';
@@ -13,6 +14,10 @@ class LiveWatchFaceView extends StatelessWidget {
     this.dialDiameter = 280.0,
     this.showDigitalReadoutUnderAnalog = true,
     this.isFullScreen = false,
+    this.customization = const WatchFaceCustomization(
+      favoriteIds: {},
+      typographyStyle: ClockTypographyStyle.modern,
+    ),
   });
 
   final ClockSnapshot snapshot;
@@ -20,6 +25,7 @@ class LiveWatchFaceView extends StatelessWidget {
   final double dialDiameter;
   final bool showDigitalReadoutUnderAnalog;
   final bool isFullScreen;
+  final WatchFaceCustomization customization;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +36,7 @@ class LiveWatchFaceView extends StatelessWidget {
       snapshot: snapshot,
       style: face.renderStyle,
       isFullScreen: isFullScreen,
+      customization: customization,
     );
   }
 
@@ -47,12 +54,15 @@ class LiveWatchFaceView extends StatelessWidget {
             painter: AnalogWatchFacePainter(
               snapshot: snapshot,
               style: face.renderStyle,
-              primaryColor: colorScheme.primary,
+              primaryColor:
+                  customization.customAccentColor ?? colorScheme.primary,
               accentColor: colorScheme.secondary,
               dialBackgroundColor:
                   colorScheme.surfaceContainerHighest.withValues(alpha: 0.90),
               borderColor: colorScheme.outline,
               textColor: colorScheme.onSurface,
+              customAccentOverride: customization.customAccentColor,
+              customDialOverride: customization.customDialColor,
             ),
           ),
         ),
@@ -70,9 +80,11 @@ class LiveWatchFaceView extends StatelessWidget {
             ),
             child: Text(
               '${snapshot.digitalMainText}${snapshot.showSeconds ? snapshot.secondsText : ''} ${snapshot.periodLabel}',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                fontFeatures: const [FontFeature.tabularFigures()],
+              style: customization.typographyStyle.applyTo(
+                theme.textTheme.titleMedium!.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
           ),

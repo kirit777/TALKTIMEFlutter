@@ -57,17 +57,17 @@ void main() {
     });
   });
 
-  group('20 Watch Faces & Persistence', () {
-    test('Contains 10 unique Analog and 10 unique Digital watch faces', () {
+  group('40 Watch Faces & Persistence', () {
+    test('Contains 20 unique Analog and 20 unique Digital watch faces', () {
       final List<WatchFaceDescriptor> all = WatchFaceDescriptor.allFaces;
-      expect(all, hasLength(20));
-      expect(all.where((f) => f.isAnalog), hasLength(10));
-      expect(all.where((f) => !f.isAnalog), hasLength(10));
-      expect(all.map((f) => f.id).toSet(), hasLength(20));
+      expect(all, hasLength(40));
+      expect(all.where((f) => f.isAnalog), hasLength(20));
+      expect(all.where((f) => !f.isAnalog), hasLength(20));
+      expect(all.map((f) => f.id).toSet(), hasLength(40));
     });
 
     testWidgets(
-      'Cycling watch face on HomeScreen switches to Bauhaus Modern and persists',
+      'Long-pressing HomeScreen clock switches watch face via slider and persists',
       (tester) async {
         tester.view.physicalSize = const Size(412, 915);
         tester.view.devicePixelRatio = 1.0;
@@ -88,12 +88,12 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('Classic Dress'), findsOneWidget);
+        await tester.longPress(find.byKey(const Key('hero_clock_card')));
+        await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Classic Dress'));
+        await tester.tap(find.text('Bauhaus Modern'));
         await tester.pump();
 
-        expect(find.text('Bauhaus Modern'), findsOneWidget);
         expect(
           storage.getString(StorageKeys.activeWatchFaceId),
           'bauhaus_modern',

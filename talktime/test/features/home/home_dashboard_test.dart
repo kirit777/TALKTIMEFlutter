@@ -81,8 +81,8 @@ void main() {
     });
   });
 
-  group('Full-Face HomeScreen interaction & Features Hub navigation', () {
-    testWidgets('Tapping Speak Time Now speaks current time', (tester) async {
+  group('Full-Screen Clock Interaction & Features Hub Navigation', () {
+    testWidgets('Tapping full-screen clock speaks current time', (tester) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -102,40 +102,41 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.byType(ElevatedButton));
+      await tester.tap(find.byKey(const Key('hero_clock_card')));
       await tester.pump();
 
       expect(tts.spokenPhrases, hasLength(1));
       expect(tts.spokenPhrases.first, contains('The time is'));
     });
 
-    testWidgets('Features button opens Features Hub with Talking Clock controls', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(412, 915);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      'Features icon button opens Features Hub with Talking Clock controls',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      final TestStorageService storage = TestStorageService();
-      final RecordingTtsService tts = RecordingTtsService();
+        final TestStorageService storage = TestStorageService();
+        final RecordingTtsService tts = RecordingTtsService();
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            storageServiceProvider.overrideWithValue(storage),
-            ttsServiceProvider.overrideWithValue(tts),
-          ],
-          child: const TalkTimeApp(),
-        ),
-      );
-      await tester.pump();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              storageServiceProvider.overrideWithValue(storage),
+              ttsServiceProvider.overrideWithValue(tts),
+            ],
+            child: const TalkTimeApp(),
+          ),
+        );
+        await tester.pump();
 
-      await tester.tap(find.byKey(const Key('open_features_hub_button')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('open_features_hub_button')));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Features & Tools'), findsOneWidget);
-      expect(find.text('Talking Clock Active'), findsOneWidget);
-    });
+        expect(find.text('Features & Tools'), findsOneWidget);
+        expect(find.text('Talking Clock Active'), findsOneWidget);
+      },
+    );
   });
 }

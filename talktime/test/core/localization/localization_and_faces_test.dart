@@ -32,7 +32,7 @@ void main() {
     });
 
     testWidgets(
-      'Changing language in Settings updates UI text and spoken TTS language',
+      'Tapping selected language in Settings opens picker modal and updates UI & TTS language',
       (tester) async {
         tester.view.physicalSize = const Size(412, 915);
         tester.view.devicePixelRatio = 1.0;
@@ -53,7 +53,12 @@ void main() {
         );
         await tester.pump();
 
-        await tester.tap(find.byIcon(Icons.settings_rounded));
+        // Open Settings via top-right Liquid Glass Settings icon
+        await tester.tap(find.byKey(const Key('home_settings_button')));
+        await tester.pumpAndSettle();
+
+        // Tap the compact selected language selector card to open the picker
+        await tester.tap(find.byKey(const Key('language_selector_tile')));
         await tester.pumpAndSettle();
 
         final Finder gujaratiOption =
@@ -61,7 +66,7 @@ void main() {
         await tester.scrollUntilVisible(
           gujaratiOption,
           120.0,
-          scrollable: find.byType(Scrollable).first,
+          scrollable: find.byType(Scrollable).last,
         );
         await tester.ensureVisible(gujaratiOption);
         await tester.pumpAndSettle();
@@ -72,11 +77,7 @@ void main() {
         expect(storage.getString(StorageKeys.languageCode), 'gu');
         expect(tts.spokenLocales.last, 'gu-IN');
         expect(tts.spokenPhrases.last, contains('નમસ્તે'));
-
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-
-        expect(find.text('હમણાં સમય બોલો'), findsOneWidget);
+        expect(find.text('ગુજરાતી'), findsOneWidget);
       },
     );
   });

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:talktime/features/clock_engine/domain/clock_snapshot.dart';
 import 'package:talktime/features/watch_faces/domain/watch_face_descriptor.dart';
+import 'package:talktime/features/watch_faces/widgets/painters/smartwatch_analog_painter.dart';
 
 class AnalogWatchFacePainter extends CustomPainter {
   const AnalogWatchFacePainter({
@@ -13,6 +14,8 @@ class AnalogWatchFacePainter extends CustomPainter {
     required this.dialBackgroundColor,
     required this.borderColor,
     required this.textColor,
+    this.customAccentOverride,
+    this.customDialOverride,
   });
 
   final ClockSnapshot snapshot;
@@ -22,6 +25,8 @@ class AnalogWatchFacePainter extends CustomPainter {
   final Color dialBackgroundColor;
   final Color borderColor;
   final Color textColor;
+  final Color? customAccentOverride;
+  final Color? customDialOverride;
 
   static const List<String> _romanNumerals = [
     'XII',
@@ -43,6 +48,19 @@ class AnalogWatchFacePainter extends CustomPainter {
     final Offset center = Offset(size.width / 2.0, size.height / 2.0);
     final double radius = math.min(size.width, size.height) / 2.0 - 4.0;
     if (radius <= 14) return;
+
+    if (SmartwatchAnalogPainter.supports(style)) {
+      SmartwatchAnalogPainter.paint(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        style: style,
+        customAccent: customAccentOverride,
+        customDial: customDialOverride,
+      );
+      return;
+    }
 
     switch (style) {
       case WatchFaceRenderStyle.classicDress:
@@ -88,9 +106,9 @@ class AnalogWatchFacePainter extends CustomPainter {
     Color? bezelOverride,
     double bezelWidth = 3.2,
   }) {
-    final Color baseFill = fillOverride ?? dialBackgroundColor;
+    final Color baseFill = customDialOverride ?? fillOverride ?? dialBackgroundColor;
+    final Color activeBezel = customAccentOverride ?? bezelOverride ?? borderColor;
 
-    // Outer ambient shadow ring
     canvas.drawCircle(
       center,
       radius,
@@ -99,7 +117,6 @@ class AnalogWatchFacePainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
     );
 
-    // Radial horological dial gradient for depth
     final Rect dialRect = Rect.fromCircle(center: center, radius: radius);
     canvas.drawCircle(
       center,
@@ -115,28 +132,16 @@ class AnalogWatchFacePainter extends CustomPainter {
         ).createShader(dialRect),
     );
 
-    // Metallic outer bezel
     canvas.drawCircle(
       center,
       radius,
       Paint()
-        ..color = bezelOverride ?? borderColor
+        ..color = activeBezel
         ..style = PaintingStyle.stroke
         ..strokeWidth = bezelWidth,
     );
-
-    // Inner chamfer highlight
-    canvas.drawCircle(
-      center,
-      radius - bezelWidth * 0.8,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.14)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0,
-    );
   }
 
-  // 1. Classic Dress
   void _paintClassicDress(Canvas canvas, Offset center, double radius) {
     _paintBaseDial(canvas, center, radius);
     canvas.drawCircle(
@@ -158,41 +163,26 @@ class AnalogWatchFacePainter extends CustomPainter {
     _paintStandardHands(canvas, center, radius);
   }
 
-  // 2. Bauhaus Modern
   void _paintBauhausModern(Canvas canvas, Offset center, double radius) {
     _paintBaseDial(canvas, center, radius, bezelWidth: 2.0);
     for (int i = 0; i < 60; i++) {
       final double angle = (i / 60.0) * 2.0 * math.pi - math.pi / 2.0;
       final bool isHour = i % 5 == 0;
       final bool cardinal = i % 15 == 0;
-      final double r1 = radius *
-          (cardinal
-              ? 0.70
-              : isHour
-                  ? 0.78
-                  : 0.89);
+      final double r1 = radius * (cardinal ? 0.70 : isHour ? 0.78 : 0.89);
       final double r2 = radius * 0.93;
       canvas.drawLine(
         Offset(center.dx + math.cos(angle) * r1, center.dy + math.sin(angle) * r1),
         Offset(center.dx + math.cos(angle) * r2, center.dy + math.sin(angle) * r2),
         Paint()
-          ..color = cardinal
-              ? primaryColor
-              : isHour
-                  ? textColor
-                  : textColor.withValues(alpha: 0.35)
-          ..strokeWidth = cardinal
-              ? 3.6
-              : isHour
-                  ? 2.0
-                  : 1.0
+          ..color = cardinal ? primaryColor : isHour ? textColor : textColor.withValues(alpha: 0.35)
+          ..strokeWidth = cardinal ? 3.6 : isHour ? 2.0 : 1.0
           ..strokeCap = StrokeCap.round,
       );
     }
     _paintStandardHands(canvas, center, radius, hourWidth: 4.2, minuteWidth: 2.6);
   }
 
-  // 3. Roman Heritage
   void _paintRomanHeritage(Canvas canvas, Offset center, double radius) {
     _paintBaseDial(canvas, center, radius, bezelWidth: 3.6);
     canvas.drawCircle(
@@ -204,17 +194,10 @@ class AnalogWatchFacePainter extends CustomPainter {
         ..strokeWidth = 1.2,
     );
     _paintMinuteTicks(canvas, center, radius, 0.87, 0.94);
-    _paintNumerals(
-      canvas,
-      center,
-      radius * 0.67,
-      _romanNumerals,
-      radius * 0.135,
-    );
+    _paintNumerals(canvas, center, radius * 0.67, _romanNumerals, radius * 0.135);
     _paintStandardHands(canvas, center, radius);
   }
 
-  // 4. Aviator Pilot
   void _paintAviatorPilot(Canvas canvas, Offset center, double radius) {
     _paintBaseDial(
       canvas,
@@ -231,7 +214,7 @@ class AnalogWatchFacePainter extends CustomPainter {
       ..close();
     canvas.drawPath(triangle, Paint()..color = const Color(0xFFFBBF24));
 
-    final List<String> pilotLabels = [
+    const List<String> pilotLabels = [
       '',
       '05',
       '10',
@@ -254,39 +237,9 @@ class AnalogWatchFacePainter extends CustomPainter {
       overrideTextColor: Colors.white,
       overrideCardinalColor: const Color(0xFFFBBF24),
     );
-    _paintHand(
-      canvas: canvas,
-      center: center,
-      angle: snapshot.hourHandAngle,
-      length: radius * 0.50,
-      tailLength: radius * 0.12,
-      width: 7.5,
-      color: Colors.white,
-    );
-    _paintHand(
-      canvas: canvas,
-      center: center,
-      angle: snapshot.minuteHandAngle,
-      length: radius * 0.76,
-      tailLength: radius * 0.15,
-      width: 4.8,
-      color: const Color(0xFF38BDF8),
-    );
-    if (snapshot.showSeconds) {
-      _paintHand(
-        canvas: canvas,
-        center: center,
-        angle: snapshot.secondHandAngle,
-        length: radius * 0.85,
-        tailLength: radius * 0.22,
-        width: 2.0,
-        color: const Color(0xFFFBBF24),
-      );
-    }
-    canvas.drawCircle(center, 7.0, Paint()..color = const Color(0xFFFBBF24));
+    _paintStandardHands(canvas, center, radius);
   }
 
-  // 5. Submariner Diver
   void _paintDiverSubmariner(Canvas canvas, Offset center, double radius) {
     _paintBaseDial(
       canvas,
@@ -302,90 +255,28 @@ class AnalogWatchFacePainter extends CustomPainter {
         center.dx + math.cos(angle) * radius * 0.73,
         center.dy + math.sin(angle) * radius * 0.73,
       );
-      if (i == 0) {
-        canvas.drawCircle(
-          pos,
-          radius * 0.08,
-          Paint()..color = const Color(0xFF5EEAD4),
-        );
-      } else if (i % 3 == 0) {
-        canvas.drawRect(
-          Rect.fromCenter(
-            center: pos,
-            width: radius * 0.12,
-            height: radius * 0.065,
-          ),
-          Paint()..color = Colors.white,
-        );
-      } else {
-        canvas.drawCircle(pos, radius * 0.048, Paint()..color = Colors.white);
-      }
-    }
-    _paintHand(
-      canvas: canvas,
-      center: center,
-      angle: snapshot.hourHandAngle,
-      length: radius * 0.48,
-      tailLength: radius * 0.10,
-      width: 8.0,
-      color: Colors.white,
-    );
-    _paintHand(
-      canvas: canvas,
-      center: center,
-      angle: snapshot.minuteHandAngle,
-      length: radius * 0.74,
-      tailLength: radius * 0.14,
-      width: 5.0,
-      color: const Color(0xFF5EEAD4),
-    );
-    if (snapshot.showSeconds) {
-      _paintHand(
-        canvas: canvas,
-        center: center,
-        angle: snapshot.secondHandAngle,
-        length: radius * 0.82,
-        tailLength: radius * 0.20,
-        width: 2.2,
-        color: const Color(0xFFF97316),
+      canvas.drawCircle(
+        pos,
+        i == 0 ? radius * 0.08 : radius * 0.048,
+        Paint()..color = i == 0 ? const Color(0xFF5EEAD4) : Colors.white,
       );
     }
-    canvas.drawCircle(center, 7.0, Paint()..color = const Color(0xFF5EEAD4));
+    _paintStandardHands(canvas, center, radius);
   }
 
-  // 6. Skeleton Gearwork
   void _paintSkeletonGear(Canvas canvas, Offset center, double radius) {
     _paintBaseDial(canvas, center, radius, bezelWidth: 3.6);
     final Paint gearPaint = Paint()
       ..color = primaryColor.withValues(alpha: 0.28)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2;
-    final Offset gear1 =
-        Offset(center.dx - radius * 0.26, center.dy - radius * 0.22);
-    final Offset gear2 =
-        Offset(center.dx + radius * 0.28, center.dy + radius * 0.24);
-    _drawGearWheel(canvas, gear1, radius * 0.25, 12, gearPaint);
-    _drawGearWheel(canvas, gear2, radius * 0.21, 10, gearPaint);
-
-    final Paint bridgePaint = Paint()
-      ..color = borderColor.withValues(alpha: 0.55)
-      ..strokeWidth = 4.5;
-    canvas.drawLine(
-      Offset(center.dx - radius * 0.76, center.dy),
-      Offset(center.dx + radius * 0.76, center.dy),
-      bridgePaint,
-    );
+    _drawGearWheel(canvas, Offset(center.dx - radius * 0.26, center.dy - radius * 0.22), radius * 0.25, 12, gearPaint);
+    _drawGearWheel(canvas, Offset(center.dx + radius * 0.28, center.dy + radius * 0.24), radius * 0.21, 10, gearPaint);
     _paintMinuteTicks(canvas, center, radius, 0.84, 0.93);
     _paintStandardHands(canvas, center, radius);
   }
 
-  void _drawGearWheel(
-    Canvas canvas,
-    Offset c,
-    double r,
-    int teeth,
-    Paint paint,
-  ) {
+  void _drawGearWheel(Canvas canvas, Offset c, double r, int teeth, Paint paint) {
     canvas.drawCircle(c, r * 0.75, paint);
     canvas.drawCircle(c, r * 0.30, paint);
     for (int i = 0; i < teeth; i++) {
@@ -398,7 +289,6 @@ class AnalogWatchFacePainter extends CustomPainter {
     }
   }
 
-  // 7. Celestial Starlight
   void _paintCelestialMoon(Canvas canvas, Offset center, double radius) {
     _paintBaseDial(
       canvas,
@@ -408,68 +298,25 @@ class AnalogWatchFacePainter extends CustomPainter {
       bezelOverride: const Color(0xFFFBBF24),
       bezelWidth: 3.2,
     );
-    canvas.drawCircle(
-      center,
-      radius * 0.62,
-      Paint()
-        ..color = const Color(0xFFFBBF24).withValues(alpha: 0.30)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
     for (int i = 0; i < 12; i++) {
       final double a = (i / 12.0) * 2.0 * math.pi - math.pi / 2.0;
-      final Offset p = Offset(
-        center.dx + math.cos(a) * radius * 0.78,
-        center.dy + math.sin(a) * radius * 0.78,
-      );
       canvas.drawCircle(
-        p,
+        Offset(center.dx + math.cos(a) * radius * 0.78, center.dy + math.sin(a) * radius * 0.78),
         i % 3 == 0 ? 4.5 : 2.5,
         Paint()..color = const Color(0xFFFDE68A),
       );
     }
-    _paintHand(
-      canvas: canvas,
-      center: center,
-      angle: snapshot.hourHandAngle,
-      length: radius * 0.50,
-      tailLength: radius * 0.12,
-      width: 5.8,
-      color: const Color(0xFFFDE68A),
-    );
-    _paintHand(
-      canvas: canvas,
-      center: center,
-      angle: snapshot.minuteHandAngle,
-      length: radius * 0.75,
-      tailLength: radius * 0.15,
-      width: 3.8,
-      color: Colors.white,
-    );
-    if (snapshot.showSeconds) {
-      _paintHand(
-        canvas: canvas,
-        center: center,
-        angle: snapshot.secondHandAngle,
-        length: radius * 0.84,
-        tailLength: radius * 0.20,
-        width: 1.8,
-        color: const Color(0xFF60A5FA),
-      );
-    }
-    canvas.drawCircle(center, 6.0, Paint()..color = const Color(0xFFFBBF24));
+    _paintStandardHands(canvas, center, radius);
   }
 
-  // 8. Racing Tachymeter
   void _paintRacingTachymeter(Canvas canvas, Offset center, double radius) {
     _paintBaseDial(canvas, center, radius, bezelWidth: 5.2);
     final double subR = radius * 0.19;
-    final List<Offset> subCenters = [
+    for (final Offset sc in [
       Offset(center.dx - radius * 0.38, center.dy),
       Offset(center.dx + radius * 0.38, center.dy),
       Offset(center.dx, center.dy + radius * 0.38),
-    ];
-    for (final Offset sc in subCenters) {
+    ]) {
       canvas.drawCircle(
         sc,
         subR,
@@ -478,24 +325,11 @@ class AnalogWatchFacePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.6,
       );
-      canvas.drawLine(
-        sc,
-        Offset(sc.dx, sc.dy - subR * 0.75),
-        Paint()
-          ..color = accentColor
-          ..strokeWidth = 1.8,
-      );
     }
     _paintMinuteTicks(canvas, center, radius, 0.84, 0.94);
-    _paintStandardHands(
-      canvas,
-      center,
-      radius,
-      secondOverride: const Color(0xFFEF4444),
-    );
+    _paintStandardHands(canvas, center, radius, secondOverride: const Color(0xFFEF4444));
   }
 
-  // 9. Art Deco Sunburst
   void _paintArtDecoSunburst(Canvas canvas, Offset center, double radius) {
     _paintBaseDial(canvas, center, radius, bezelWidth: 3.4);
     final Paint rayPaint = Paint()
@@ -505,51 +339,26 @@ class AnalogWatchFacePainter extends CustomPainter {
       final double a = (i / 24.0) * 2.0 * math.pi;
       canvas.drawLine(
         center,
-        Offset(
-          center.dx + math.cos(a) * radius * 0.88,
-          center.dy + math.sin(a) * radius * 0.88,
-        ),
+        Offset(center.dx + math.cos(a) * radius * 0.88, center.dy + math.sin(a) * radius * 0.88),
         rayPaint,
       );
     }
-    final List<String> decoNumerals = [
-      '12',
-      '',
-      '',
-      '3',
-      '',
-      '',
-      '6',
-      '',
-      '',
-      '9',
-      '',
-      '',
-    ];
     _paintNumerals(
       canvas,
       center,
       radius * 0.70,
-      decoNumerals,
+      const ['12', '', '', '3', '', '', '6', '', '', '9', '', ''],
       radius * 0.18,
     );
     _paintStandardHands(canvas, center, radius);
   }
 
-  // 10. Nordic Regulator
   void _paintNordicRegulator(Canvas canvas, Offset center, double radius) {
     _paintBaseDial(canvas, center, radius, bezelWidth: 3.0);
     _paintMinuteTicks(canvas, center, radius, 0.86, 0.94);
 
     final Offset hourCenter = Offset(center.dx, center.dy - radius * 0.36);
     final double hourSubR = radius * 0.25;
-    canvas.drawCircle(
-      hourCenter,
-      hourSubR,
-      Paint()
-        ..color = primaryColor.withValues(alpha: 0.14)
-        ..style = PaintingStyle.fill,
-    );
     canvas.drawCircle(
       hourCenter,
       hourSubR,
@@ -567,30 +376,6 @@ class AnalogWatchFacePainter extends CustomPainter {
       width: 4.5,
       color: textColor,
     );
-    canvas.drawCircle(hourCenter, 4.0, Paint()..color = primaryColor);
-
-    final Offset secCenter = Offset(center.dx, center.dy + radius * 0.38);
-    final double secSubR = radius * 0.22;
-    canvas.drawCircle(
-      secCenter,
-      secSubR,
-      Paint()
-        ..color = borderColor.withValues(alpha: 0.75)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6,
-    );
-    if (snapshot.showSeconds) {
-      _paintHand(
-        canvas: canvas,
-        center: secCenter,
-        angle: snapshot.secondHandAngle,
-        length: secSubR * 0.82,
-        tailLength: secSubR * 0.18,
-        width: 2.0,
-        color: accentColor,
-      );
-    }
-    canvas.drawCircle(secCenter, 3.5, Paint()..color = accentColor);
 
     _paintHand(
       canvas: canvas,
@@ -602,7 +387,6 @@ class AnalogWatchFacePainter extends CustomPainter {
       color: primaryColor,
     );
     canvas.drawCircle(center, 6.5, Paint()..color = primaryColor);
-    canvas.drawCircle(center, 2.8, Paint()..color = dialBackgroundColor);
   }
 
   void _paintMinuteTicks(
@@ -616,27 +400,14 @@ class AnalogWatchFacePainter extends CustomPainter {
       final bool isHour = i % 5 == 0;
       final bool isCardinal = i % 15 == 0;
       final double angle = (i / 60.0) * 2.0 * math.pi - math.pi / 2.0;
-      final double r1 = radius *
-          (isCardinal
-              ? innerFactor - 0.05
-              : isHour
-                  ? innerFactor
-                  : innerFactor + 0.03);
+      final double r1 = radius * (isCardinal ? innerFactor - 0.05 : isHour ? innerFactor : innerFactor + 0.03);
       final double r2 = radius * outerFactor;
       canvas.drawLine(
         Offset(center.dx + math.cos(angle) * r1, center.dy + math.sin(angle) * r1),
         Offset(center.dx + math.cos(angle) * r2, center.dy + math.sin(angle) * r2),
         Paint()
-          ..color = isCardinal
-              ? primaryColor
-              : isHour
-                  ? textColor
-                  : textColor.withValues(alpha: 0.40)
-          ..strokeWidth = isCardinal
-              ? 3.2
-              : isHour
-                  ? 2.0
-                  : 1.1
+          ..color = isCardinal ? primaryColor : isHour ? textColor : textColor.withValues(alpha: 0.40)
+          ..strokeWidth = isCardinal ? 3.2 : isHour ? 2.0 : 1.1
           ..strokeCap = StrokeCap.round,
       );
     }
@@ -730,24 +501,9 @@ class AnalogWatchFacePainter extends CustomPainter {
   }) {
     final double cosA = math.cos(angle);
     final double sinA = math.sin(angle);
-    final Offset start =
-        Offset(center.dx - cosA * tailLength, center.dy - sinA * tailLength);
-    final Offset end =
-        Offset(center.dx + cosA * length, center.dy + sinA * length);
-
-    // Subtle elevation shadow beneath hand
     canvas.drawLine(
-      start + const Offset(1.5, 2.5),
-      end + const Offset(1.5, 2.5),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.28)
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round,
-    );
-
-    canvas.drawLine(
-      start,
-      end,
+      Offset(center.dx - cosA * tailLength, center.dy - sinA * tailLength),
+      Offset(center.dx + cosA * length, center.dy + sinA * length),
       Paint()
         ..color = color
         ..strokeWidth = width
@@ -763,6 +519,8 @@ class AnalogWatchFacePainter extends CustomPainter {
         oldDelegate.snapshot.showSeconds != snapshot.showSeconds ||
         oldDelegate.style != style ||
         oldDelegate.primaryColor != primaryColor ||
-        oldDelegate.dialBackgroundColor != dialBackgroundColor;
+        oldDelegate.dialBackgroundColor != dialBackgroundColor ||
+        oldDelegate.customAccentOverride != customAccentOverride ||
+        oldDelegate.customDialOverride != customDialOverride;
   }
 }

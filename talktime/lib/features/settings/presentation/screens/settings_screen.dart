@@ -16,6 +16,131 @@ import 'package:talktime/features/watch_faces/presentation/widgets/wallpaper_pic
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  void _openLanguagePicker({
+    required BuildContext context,
+    required AppLanguage selectedLanguage,
+    required LocaleNotifier localeNotifier,
+    required HomeDashboardNotifier dashboardNotifier,
+    required AppLocalizations l10n,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final ThemeData theme = Theme.of(sheetContext);
+        final ColorScheme colorScheme = theme.colorScheme;
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.75,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                  ),
+                  child: Text(
+                    l10n.text('select_language'),
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      0,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                    ),
+                    itemCount: AppLanguage.values.length,
+                    itemBuilder: (_, index) {
+                      final AppLanguage lang = AppLanguage.values[index];
+                      final bool isSelected = selectedLanguage == lang;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: InkWell(
+                          key: Key('language_option_${lang.code}'),
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () async {
+                            Navigator.of(sheetContext).pop();
+                            await localeNotifier.setLanguage(lang);
+                            await dashboardNotifier.speakCurrentTime();
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? colorScheme.primary.withValues(alpha: 0.14)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected
+                                    ? colorScheme.primary
+                                    : colorScheme.outline.withValues(alpha: 0.5),
+                                width: isSelected ? 1.8 : 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Text(
+                                  lang.flag,
+                                  style: const TextStyle(fontSize: 22),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        lang.nativeName,
+                                        style: theme.textTheme.titleMedium
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        lang.englishName,
+                                        style: theme.textTheme.bodyMedium,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  isSelected
+                                      ? Icons.check_circle_rounded
+                                      : Icons.radio_button_unchecked_rounded,
+                                  color: isSelected
+                                      ? colorScheme.primary
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeSettingsState themeState = ref.watch(themeSettingsProvider);
@@ -44,86 +169,57 @@ class SettingsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            // 1. Language Selection (14 Languages for UI + Spoken Voice)
+            // 1. Compact Selected Language Selector (Opens Modal Picker)
             AccessibleCard(
+              key: const Key('language_selector_tile'),
+              enableHaptics: themeState.hapticFeedbackEnabled,
+              onTap: () => _openLanguagePicker(
+                context: context,
+                selectedLanguage: selectedLanguage,
+                localeNotifier: localeNotifier,
+                dashboardNotifier: dashboardNotifier,
+                l10n: l10n,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      l10n.text('language_section'),
-                      style: theme.textTheme.titleLarge,
+                  Text(
+                    l10n.text('language_section'),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  ...AppLanguage.values.map((lang) {
-                    final bool isSelected = selectedLanguage == lang;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: InkWell(
-                        key: Key('language_option_${lang.code}'),
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () async {
-                          await localeNotifier.setLanguage(lang);
-                          await dashboardNotifier.speakCurrentTime();
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? colorScheme.primary.withValues(alpha: 0.14)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: isSelected
-                                  ? colorScheme.primary
-                                  : colorScheme.outline.withValues(alpha: 0.5),
-                              width: isSelected ? 1.8 : 1.0,
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      Text(
+                        selectedLanguage.flag,
+                        style: const TextStyle(fontSize: 28),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              selectedLanguage.nativeName,
+                              style: theme.textTheme.titleLarge,
                             ),
-                          ),
-                          child: Row(
-                            children: [
-                              Text(
-                                lang.flag,
-                                style: const TextStyle(fontSize: 22),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      lang.nativeName,
-                                      style:
-                                          theme.textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    Text(
-                                      lang.englishName,
-                                      style: theme.textTheme.bodyMedium,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                isSelected
-                                    ? Icons.check_circle_rounded
-                                    : Icons.radio_button_unchecked_rounded,
-                                color: isSelected
-                                    ? colorScheme.primary
-                                    : colorScheme.onSurfaceVariant,
-                              ),
-                            ],
-                          ),
+                            Text(
+                              selectedLanguage.englishName,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
                         ),
                       ),
-                    );
-                  }),
+                      Icon(
+                        Icons.expand_more_rounded,
+                        color: colorScheme.primary,
+                        size: 28,
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

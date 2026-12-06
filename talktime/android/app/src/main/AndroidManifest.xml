@@ -39,6 +39,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="talktime" />
+            </intent-filter>
         </activity>
 
         <service
@@ -53,12 +59,58 @@
             android:exported="false" />
 
         <receiver
+            android:name=".WidgetSpeakReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.talktime.talktime.ACTION_WIDGET_SPEAK" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".BootCompletedReceiver"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
+        </receiver>
+
+        <!-- Native Home Screen Widgets (Small, Medium & Large) -->
+        <receiver
+            android:name=".TalkTimeSmallWidgetProvider"
+            android:exported="true"
+            android:label="TalkTime Small Clock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/talktime_small_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".TalkTimeMediumWidgetProvider"
+            android:exported="true"
+            android:label="TalkTime Medium Talking Clock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/talktime_medium_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".TalkTimeLargeWidgetProvider"
+            android:exported="true"
+            android:label="TalkTime Large Watch Face">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/talktime_large_widget_info" />
         </receiver>
 
         <meta-data

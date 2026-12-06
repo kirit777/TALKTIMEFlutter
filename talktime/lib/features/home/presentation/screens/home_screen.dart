@@ -2,16 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talktime/core/constants/app_constants.dart';
-import 'package:talktime/core/localization/app_language.dart';
 import 'package:talktime/core/localization/app_localizations.dart';
 import 'package:talktime/core/providers/locale_provider.dart';
 import 'package:talktime/core/providers/theme_provider.dart';
 import 'package:talktime/core/theme/app_spacing.dart';
-import 'package:talktime/core/widgets/accessible_action_button.dart';
+import 'package:talktime/core/widgets/liquid_glass_button.dart';
 import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
 import 'package:talktime/features/home/presentation/widgets/hero_clock_card.dart';
 import 'package:talktime/features/home/presentation/widgets/watch_face_slider_overlay.dart';
+import 'package:talktime/features/watch_faces/domain/watch_face_customization.dart';
 import 'package:talktime/features/watch_faces/presentation/providers/wallpaper_provider.dart';
+import 'package:talktime/features/watch_faces/presentation/providers/watch_face_customization_provider.dart';
 import 'package:talktime/features/watch_faces/presentation/widgets/wallpaper_picker_sheet.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -32,72 +33,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  void _cycleThemeMode(
+    ThemeSettingsState themeState,
+    ThemeSettingsNotifier themeNotifier,
+  ) {
+    final ThemeMode nextMode;
+    switch (themeState.themeMode) {
+      case ThemeMode.system:
+        nextMode = ThemeMode.light;
+        break;
+      case ThemeMode.light:
+        nextMode = ThemeMode.dark;
+        break;
+      case ThemeMode.dark:
+        nextMode = ThemeMode.system;
+        break;
+    }
+    themeNotifier.setThemeMode(nextMode);
+  }
+
+  IconData _themeIconFor(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.light:
+        return Icons.light_mode_rounded;
+      case ThemeMode.dark:
+        return Icons.dark_mode_rounded;
+      case ThemeMode.system:
+        return Icons.brightness_auto_rounded;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeSettingsState themeState = ref.watch(themeSettingsProvider);
+    final ThemeSettingsNotifier themeNotifier =
+        ref.read(themeSettingsProvider.notifier);
     final HomeDashboardState dashboardState = ref.watch(homeDashboardProvider);
     final HomeDashboardNotifier dashboardNotifier =
         ref.read(homeDashboardProvider.notifier);
+    final WatchFaceCustomization customization =
+        ref.watch(watchFaceCustomizationProvider);
     final WallpaperState wallpaperState = ref.watch(wallpaperProvider);
     final DateTime now = ref.watch(liveClockProvider);
-    final AppLanguage language = ref.watch(localeProvider);
     final AppLocalizations l10n = ref.watch(l10nProvider);
 
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
     final bool hasWallpaper =
         wallpaperState.enabled && wallpaperState.selectedImageUrl.isNotEmpty;
+    final bool isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: Semantics(
-          header: true,
-          child: Text(
-            l10n.text('app_title'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: hasWallpaper ? Colors.white : colorScheme.onSurface,
-            ),
-          ),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.xs),
-            child: ActionChip(
-              avatar: Text(language.flag, style: const TextStyle(fontSize: 16)),
-              label: Text(
-                language.nativeName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              onPressed: () => context.push(AppConstants.settingsRoute),
-            ),
-          ),
-          IconButton(
-            tooltip: l10n.text('background_photo'),
-            icon: Icon(
-              Icons.wallpaper_rounded,
-              color: hasWallpaper ? Colors.white : colorScheme.onSurface,
-            ),
-            onPressed: _openWallpaperSheet,
-          ),
-          IconButton(
-            tooltip: l10n.text('settings'),
-            icon: Icon(
-              Icons.settings_rounded,
-              color: hasWallpaper ? Colors.white : colorScheme.onSurface,
-            ),
-            onPressed: () => context.push(AppConstants.settingsRoute),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -136,91 +123,124 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
 
-          // Layer 2: Full-Screen Watch Face + Floating Controls
+          // Layer 2: Full-Screen Edge-to-Edge Watch Face (Tap to Speak, Long-Press for Faces)
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 AppSpacing.md,
-                AppSpacing.xs,
+                isLandscape ? AppSpacing.xs : 64.0,
                 AppSpacing.md,
-                AppSpacing.md,
+                isLandscape ? AppSpacing.xs : 76.0,
               ),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: HeroClockCard(
-                      key: const Key('hero_clock_card'),
-                      now: now,
-                      dashboardState: dashboardState,
-                      l10n: l10n,
-                      hapticEnabled: themeState.hapticFeedbackEnabled,
-                      hasWallpaperBackground: hasWallpaper,
-                      onTapClock: () => dashboardNotifier.speakCurrentTime(now),
-                      onLongPressClock: () {
-                        setState(() {
-                          _showFaceSlider = true;
-                        });
-                      },
-                      onCycleWatchFace: dashboardNotifier.cycleNextWatchFace,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AccessibleActionButton(
-                    key: const Key('speak_time_now_button'),
-                    label: dashboardState.isSpeaking
-                        ? l10n.text('speaking')
-                        : l10n.text('speak_time_now'),
-                    icon: Icons.record_voice_over_rounded,
-                    isPrimary: true,
-                    enableHaptics: themeState.hapticFeedbackEnabled,
-                    onPressed: () => dashboardNotifier.speakCurrentTime(now),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          key: const Key('open_watch_faces_button'),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor:
-                                colorScheme.surface.withValues(alpha: 0.86),
-                          ),
-                          onPressed: () =>
-                              context.push(AppConstants.watchFacesRoute),
-                          icon: const Icon(Icons.watch_rounded, size: 20),
-                          label: Text(
-                            l10n.text('watch_faces'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          key: const Key('open_features_hub_button'),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor:
-                                colorScheme.surface.withValues(alpha: 0.86),
-                          ),
-                          onPressed: () =>
-                              context.push(AppConstants.featuresHubRoute),
-                          icon: const Icon(Icons.grid_view_rounded, size: 20),
-                          label: Text(
-                            l10n.text('features'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+              child: HeroClockCard(
+                key: const Key('hero_clock_card'),
+                now: now,
+                dashboardState: dashboardState,
+                customization: customization,
+                l10n: l10n,
+                hapticEnabled: themeState.hapticFeedbackEnabled,
+                hasWallpaperBackground: hasWallpaper,
+                isLandscape: isLandscape,
+                onTapClock: () => dashboardNotifier.speakCurrentTime(now),
+                onLongPressClock: () {
+                  setState(() {
+                    _showFaceSlider = true;
+                  });
+                },
               ),
             ),
           ),
 
-          // Layer 3: Long-Press Watch Face Slider Overlay
+          // Layer 3: Top-Right Liquid Glass Action Icons (Theme, Background Image, Settings)
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LiquidGlassIconButton(
+                      key: const Key('home_theme_toggle_button'),
+                      icon: _themeIconFor(themeState.themeMode),
+                      tooltip: l10n.text('switch_theme'),
+                      isDarkBackground: hasWallpaper,
+                      enableHaptics: themeState.hapticFeedbackEnabled,
+                      onPressed: () =>
+                          _cycleThemeMode(themeState, themeNotifier),
+                    ),
+                    const SizedBox(width: 10),
+                    LiquidGlassIconButton(
+                      key: const Key('home_wallpaper_button'),
+                      icon: Icons.wallpaper_rounded,
+                      tooltip: l10n.text('background_photo'),
+                      isDarkBackground: hasWallpaper,
+                      enableHaptics: themeState.hapticFeedbackEnabled,
+                      onPressed: _openWallpaperSheet,
+                    ),
+                    const SizedBox(width: 10),
+                    LiquidGlassIconButton(
+                      key: const Key('home_settings_button'),
+                      icon: Icons.settings_rounded,
+                      tooltip: l10n.text('settings'),
+                      isDarkBackground: hasWallpaper,
+                      enableHaptics: themeState.hapticFeedbackEnabled,
+                      onPressed: () => context.push(AppConstants.settingsRoute),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Layer 4: Bottom Liquid Glass Icon-Only Buttons (Watch Faces & Features)
+          if (!_showFaceSlider)
+            SafeArea(
+              child: Align(
+                alignment: isLandscape
+                    ? Alignment.bottomRight
+                    : Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Row(
+                    mainAxisSize:
+                        isLandscape ? MainAxisSize.min : MainAxisSize.max,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      LiquidGlassIconButton(
+                        key: const Key('open_watch_faces_button'),
+                        icon: Icons.watch_rounded,
+                        tooltip: l10n.text('watch_faces'),
+                        isDarkBackground: hasWallpaper,
+                        enableHaptics: themeState.hapticFeedbackEnabled,
+                        isPill: true,
+                        pillWidth: isLandscape ? 64.0 : 88.0,
+                        size: 54.0,
+                        iconSize: 26.0,
+                        onPressed: () =>
+                            context.push(AppConstants.watchFacesRoute),
+                      ),
+                      const SizedBox(width: 16),
+                      LiquidGlassIconButton(
+                        key: const Key('open_features_hub_button'),
+                        icon: Icons.grid_view_rounded,
+                        tooltip: l10n.text('features'),
+                        isDarkBackground: hasWallpaper,
+                        enableHaptics: themeState.hapticFeedbackEnabled,
+                        isPill: true,
+                        pillWidth: isLandscape ? 64.0 : 88.0,
+                        size: 54.0,
+                        iconSize: 26.0,
+                        onPressed: () =>
+                            context.push(AppConstants.featuresHubRoute),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+          // Layer 5: Long-Press Watch Face Slider Overlay
           if (_showFaceSlider)
             Positioned(
               left: 0,

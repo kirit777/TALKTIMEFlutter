@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:talktime/core/theme/app_spacing.dart';
 import 'package:talktime/features/clock_engine/domain/clock_snapshot.dart';
+import 'package:talktime/features/watch_faces/domain/watch_face_customization.dart';
 import 'package:talktime/features/watch_faces/domain/watch_face_descriptor.dart';
+import 'package:talktime/features/watch_faces/widgets/painters/smartwatch_digital_faces.dart';
 
 class DigitalWatchFaceRenderer extends StatelessWidget {
   const DigitalWatchFaceRenderer({
@@ -9,14 +11,28 @@ class DigitalWatchFaceRenderer extends StatelessWidget {
     required this.snapshot,
     required this.style,
     this.isFullScreen = false,
+    this.customization = const WatchFaceCustomization(
+      favoriteIds: {},
+      typographyStyle: ClockTypographyStyle.modern,
+    ),
   });
 
   final ClockSnapshot snapshot;
   final WatchFaceRenderStyle style;
   final bool isFullScreen;
+  final WatchFaceCustomization customization;
 
   @override
   Widget build(BuildContext context) {
+    if (SmartwatchDigitalFaces.supports(style)) {
+      return SmartwatchDigitalFaces.build(
+        snapshot: snapshot,
+        style: style,
+        isFullScreen: isFullScreen,
+        customization: customization,
+      );
+    }
+
     switch (style) {
       case WatchFaceRenderStyle.retroFlip:
         return _RetroFlipFace(snapshot: snapshot, isFullScreen: isFullScreen);
@@ -24,57 +40,78 @@ class DigitalWatchFaceRenderer extends StatelessWidget {
         return _SevenSegmentLedFace(
           snapshot: snapshot,
           isFullScreen: isFullScreen,
+          accentOverride: customization.customAccentColor,
         );
       case WatchFaceRenderStyle.cyberNeon:
-        return _CyberNeonFace(snapshot: snapshot, isFullScreen: isFullScreen);
+        return _CyberNeonFace(
+          snapshot: snapshot,
+          isFullScreen: isFullScreen,
+          accentOverride: customization.customAccentColor,
+        );
       case WatchFaceRenderStyle.stackedEditorial:
         return _StackedEditorialFace(
           snapshot: snapshot,
           isFullScreen: isFullScreen,
+          customization: customization,
         );
       case WatchFaceRenderStyle.matrixDot:
-        return _MatrixDotFace(snapshot: snapshot, isFullScreen: isFullScreen);
+        return _MatrixDotFace(
+          snapshot: snapshot,
+          isFullScreen: isFullScreen,
+          accentOverride: customization.customAccentColor,
+        );
       case WatchFaceRenderStyle.binaryBcd:
-        return _BinaryBcdFace(snapshot: snapshot, isFullScreen: isFullScreen);
+        return _BinaryBcdFace(
+          snapshot: snapshot,
+          isFullScreen: isFullScreen,
+          accentOverride: customization.customAccentColor,
+        );
       case WatchFaceRenderStyle.swissTypographic:
         return _SwissTypographicFace(
           snapshot: snapshot,
           isFullScreen: isFullScreen,
+          customization: customization,
         );
       case WatchFaceRenderStyle.auroraGlass:
         return _AuroraGlassFace(
           snapshot: snapshot,
           isFullScreen: isFullScreen,
+          customization: customization,
         );
       case WatchFaceRenderStyle.imperialGold:
         return _ImperialGoldFace(
           snapshot: snapshot,
           isFullScreen: isFullScreen,
+          customization: customization,
         );
       case WatchFaceRenderStyle.digitalChronometer:
       default:
         return _PrecisionChronometerFace(
           snapshot: snapshot,
           isFullScreen: isFullScreen,
+          customization: customization,
         );
     }
   }
 }
 
-// 1. Precision Chronometer
 class _PrecisionChronometerFace extends StatelessWidget {
   const _PrecisionChronometerFace({
     required this.snapshot,
     required this.isFullScreen,
+    required this.customization,
   });
 
   final ClockSnapshot snapshot;
   final bool isFullScreen;
+  final WatchFaceCustomization customization;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme cs = theme.colorScheme;
+    final Color accent = customization.customAccentColor ?? cs.primary;
+
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(
@@ -84,11 +121,13 @@ class _PrecisionChronometerFace extends StatelessWidget {
         children: [
           Text(
             snapshot.digitalMainText,
-            style: theme.textTheme.displayLarge?.copyWith(
-              fontSize: isFullScreen ? 104 : 74,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -2.0,
-              color: cs.onSurface,
+            style: customization.typographyStyle.applyTo(
+              theme.textTheme.displayLarge!.copyWith(
+                fontSize: isFullScreen ? 104 : 74,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -2.0,
+                color: cs.onSurface,
+              ),
             ),
           ),
           if (snapshot.showSeconds)
@@ -97,20 +136,20 @@ class _PrecisionChronometerFace extends StatelessWidget {
               style: theme.textTheme.displayMedium?.copyWith(
                 fontSize: isFullScreen ? 48 : 36,
                 fontWeight: FontWeight.w700,
-                color: cs.primary,
+                color: accent,
               ),
             ),
           const SizedBox(width: AppSpacing.sm),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: cs.primary.withValues(alpha: 0.18),
+              color: accent.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               snapshot.periodLabel,
               style: theme.textTheme.titleLarge?.copyWith(
-                color: cs.primary,
+                color: accent,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -121,13 +160,8 @@ class _PrecisionChronometerFace extends StatelessWidget {
   }
 }
 
-// 2. Mechanical Split-Flap
 class _RetroFlipFace extends StatelessWidget {
-  const _RetroFlipFace({
-    required this.snapshot,
-    required this.isFullScreen,
-  });
-
+  const _RetroFlipFace({required this.snapshot, required this.isFullScreen});
   final ClockSnapshot snapshot;
   final bool isFullScreen;
 
@@ -137,29 +171,19 @@ class _RetroFlipFace extends StatelessWidget {
     final String hours = parts.first.padLeft(2, '0');
     final String mins = parts.length > 1 ? parts[1] : '00';
     final String secs = snapshot.timestamp.second.toString().padLeft(2, '0');
+    final double scale = isFullScreen ? 1.25 : 1.0;
 
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _FlipTile(
-            value: hours,
-            badge: snapshot.periodLabel,
-            scale: isFullScreen ? 1.25 : 1.0,
-          ),
+          _FlipTile(value: hours, badge: snapshot.periodLabel, scale: scale),
           const SizedBox(width: 12),
-          _FlipTile(
-            value: mins,
-            scale: isFullScreen ? 1.25 : 1.0,
-          ),
+          _FlipTile(value: mins, scale: scale),
           if (snapshot.showSeconds) ...[
             const SizedBox(width: 12),
-            _FlipTile(
-              value: secs,
-              isCompact: true,
-              scale: isFullScreen ? 1.25 : 1.0,
-            ),
+            _FlipTile(value: secs, isCompact: true, scale: scale),
           ],
         ],
       ),
@@ -184,7 +208,6 @@ class _FlipTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final double boxW = (isCompact ? 76 : 114) * scale;
     final double boxH = (isCompact ? 96 : 130) * scale;
-
     return Container(
       width: boxW,
       height: boxH,
@@ -229,18 +252,20 @@ class _FlipTile extends StatelessWidget {
   }
 }
 
-// 3. 7-Segment Studio LED
 class _SevenSegmentLedFace extends StatelessWidget {
   const _SevenSegmentLedFace({
     required this.snapshot,
     required this.isFullScreen,
+    this.accentOverride,
   });
 
   final ClockSnapshot snapshot;
   final bool isFullScreen;
+  final Color? accentOverride;
 
   @override
   Widget build(BuildContext context) {
+    final Color led = accentOverride ?? const Color(0xFF10B981);
     final String raw = snapshot.showSeconds
         ? '${snapshot.digitalMainText}${snapshot.secondsText}'
         : snapshot.digitalMainText;
@@ -251,7 +276,7 @@ class _SevenSegmentLedFace extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF060B09),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF10B981), width: 2.2),
+        border: Border.all(color: led, width: 2.2),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -262,15 +287,15 @@ class _SevenSegmentLedFace extends StatelessWidget {
               size: Size(raw.length * 36.0 * scale, 72.0 * scale),
               painter: _SevenSegmentPainter(
                 text: raw,
-                activeColor: const Color(0xFF10B981),
-                inactiveColor: const Color(0xFF10B981).withValues(alpha: 0.12),
+                activeColor: led,
+                inactiveColor: led.withValues(alpha: 0.12),
               ),
             ),
             const SizedBox(width: 12),
             Text(
               snapshot.periodLabel,
-              style: const TextStyle(
-                color: Color(0xFF34D399),
+              style: TextStyle(
+                color: led,
                 fontWeight: FontWeight.w800,
                 fontSize: 18,
               ),
@@ -352,30 +377,26 @@ class _SevenSegmentPainter extends CustomPainter {
       oldDelegate.text != text;
 }
 
-// 4. Cyber Neon HUD
 class _CyberNeonFace extends StatelessWidget {
   const _CyberNeonFace({
     required this.snapshot,
     required this.isFullScreen,
+    this.accentOverride,
   });
 
   final ClockSnapshot snapshot;
   final bool isFullScreen;
+  final Color? accentOverride;
 
   @override
   Widget build(BuildContext context) {
+    final Color cyan = accentOverride ?? const Color(0xFF22D3EE);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
       decoration: BoxDecoration(
         color: const Color(0xFF090514),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF22D3EE), width: 2.4),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF22D3EE).withValues(alpha: 0.28),
-            blurRadius: 18,
-          ),
-        ],
+        border: Border.all(color: cyan, width: 2.4),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -388,7 +409,7 @@ class _CyberNeonFace extends StatelessWidget {
                   style: TextStyle(
                     fontSize: isFullScreen ? 86 : 66,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF67E8F9),
+                    color: cyan,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -405,10 +426,10 @@ class _CyberNeonFace extends StatelessWidget {
                 const SizedBox(width: 12),
                 Text(
                   snapshot.periodLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF22D3EE),
+                    color: cyan,
                   ),
                 ),
               ],
@@ -419,7 +440,7 @@ class _CyberNeonFace extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: snapshot.timestamp.second / 60.0,
                 backgroundColor: const Color(0xFF1E1B4B),
-                color: const Color(0xFFE879F9),
+                color: cyan,
                 minHeight: 5,
               ),
             ),
@@ -430,20 +451,22 @@ class _CyberNeonFace extends StatelessWidget {
   }
 }
 
-// 5. Editorial Stacked
 class _StackedEditorialFace extends StatelessWidget {
   const _StackedEditorialFace({
     required this.snapshot,
     required this.isFullScreen,
+    required this.customization,
   });
 
   final ClockSnapshot snapshot;
   final bool isFullScreen;
+  final WatchFaceCustomization customization;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme cs = theme.colorScheme;
+    final Color accent = customization.customAccentColor ?? cs.primary;
     final List<String> parts = snapshot.digitalMainText.split(':');
     final String hours = parts.first.padLeft(2, '0');
     final String mins = parts.length > 1 ? parts[1] : '00';
@@ -458,11 +481,13 @@ class _StackedEditorialFace extends StatelessWidget {
             children: [
               Text(
                 hours,
-                style: theme.textTheme.displayLarge?.copyWith(
-                  fontSize: fontSize,
-                  height: 0.94,
-                  fontWeight: FontWeight.w900,
-                  color: cs.primary,
+                style: customization.typographyStyle.applyTo(
+                  theme.textTheme.displayLarge!.copyWith(
+                    fontSize: fontSize,
+                    height: 0.94,
+                    fontWeight: FontWeight.w900,
+                    color: accent,
+                  ),
                 ),
               ),
               Container(
@@ -473,11 +498,13 @@ class _StackedEditorialFace extends StatelessWidget {
               ),
               Text(
                 mins,
-                style: theme.textTheme.displayLarge?.copyWith(
-                  fontSize: fontSize,
-                  height: 0.94,
-                  fontWeight: FontWeight.w900,
-                  color: cs.onSurface,
+                style: customization.typographyStyle.applyTo(
+                  theme.textTheme.displayLarge!.copyWith(
+                    fontSize: fontSize,
+                    height: 0.94,
+                    fontWeight: FontWeight.w900,
+                    color: cs.onSurface,
+                  ),
                 ),
               ),
             ],
@@ -489,7 +516,7 @@ class _StackedEditorialFace extends StatelessWidget {
               Text(
                 snapshot.periodLabel,
                 style: theme.textTheme.headlineMedium?.copyWith(
-                  color: cs.primary,
+                  color: accent,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -509,18 +536,20 @@ class _StackedEditorialFace extends StatelessWidget {
   }
 }
 
-// 6. Dot-Matrix Terminal
 class _MatrixDotFace extends StatelessWidget {
   const _MatrixDotFace({
     required this.snapshot,
     required this.isFullScreen,
+    this.accentOverride,
   });
 
   final ClockSnapshot snapshot;
   final bool isFullScreen;
+  final Color? accentOverride;
 
   @override
   Widget build(BuildContext context) {
+    final Color amber = accentOverride ?? const Color(0xFFF59E0B);
     final String raw = snapshot.showSeconds
         ? '${snapshot.digitalMainText}${snapshot.secondsText}'
         : snapshot.digitalMainText;
@@ -531,13 +560,13 @@ class _MatrixDotFace extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF111827),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF59E0B), width: 2.2),
+        border: Border.all(color: amber, width: 2.2),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: CustomPaint(
           size: Size(raw.length * 32.0 * scale, 54.0 * scale),
-          painter: _DotMatrixPainter(text: raw),
+          painter: _DotMatrixPainter(text: raw, color: amber),
         ),
       ),
     );
@@ -545,8 +574,9 @@ class _MatrixDotFace extends StatelessWidget {
 }
 
 class _DotMatrixPainter extends CustomPainter {
-  const _DotMatrixPainter({required this.text});
+  const _DotMatrixPainter({required this.text, required this.color});
   final String text;
+  final Color color;
 
   static const Map<String, List<String>> _glyphs = {
     '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
@@ -565,7 +595,7 @@ class _DotMatrixPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final double charW = size.width / text.length;
-    final Paint on = Paint()..color = const Color(0xFFFBBF24);
+    final Paint on = Paint()..color = color;
     final Paint off = Paint()..color = const Color(0xFF1F2937);
 
     for (int i = 0; i < text.length; i++) {
@@ -586,23 +616,25 @@ class _DotMatrixPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DotMatrixPainter oldDelegate) =>
-      oldDelegate.text != text;
+      oldDelegate.text != text || oldDelegate.color != color;
 }
 
-// 7. BCD Binary Matrix
 class _BinaryBcdFace extends StatelessWidget {
   const _BinaryBcdFace({
     required this.snapshot,
     required this.isFullScreen,
+    this.accentOverride,
   });
 
   final ClockSnapshot snapshot;
   final bool isFullScreen;
+  final Color? accentOverride;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme cs = theme.colorScheme;
+    final Color activeDot = accentOverride ?? cs.primary;
     final DateTime t = snapshot.timestamp;
     final List<int> digits = [
       t.hour ~/ 10,
@@ -630,7 +662,7 @@ class _BinaryBcdFace extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: isOn ? cs.primary : cs.surfaceContainerHighest,
+                      color: isOn ? activeDot : cs.surfaceContainerHighest,
                       border: Border.all(color: cs.outline),
                     ),
                   );
@@ -652,20 +684,23 @@ class _BinaryBcdFace extends StatelessWidget {
   }
 }
 
-// 8. Swiss Typographic
 class _SwissTypographicFace extends StatelessWidget {
   const _SwissTypographicFace({
     required this.snapshot,
     required this.isFullScreen,
+    required this.customization,
   });
 
   final ClockSnapshot snapshot;
   final bool isFullScreen;
+  final WatchFaceCustomization customization;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme cs = theme.colorScheme;
+    final Color barColor =
+        customization.customAccentColor ?? const Color(0xFFEF4444);
     final List<String> parts = snapshot.digitalMainText.split(':');
     final String hours = parts.first;
     final String mins = parts.length > 1 ? parts[1] : '00';
@@ -680,7 +715,7 @@ class _SwissTypographicFace extends StatelessWidget {
             width: 6,
             height: fontSize * 0.9,
             margin: const EdgeInsets.only(right: 16),
-            color: const Color(0xFFEF4444),
+            color: barColor,
           ),
           Text(
             hours,
@@ -695,15 +730,17 @@ class _SwissTypographicFace extends StatelessWidget {
             style: theme.textTheme.displayLarge?.copyWith(
               fontSize: fontSize * 0.9,
               fontWeight: FontWeight.w300,
-              color: const Color(0xFFEF4444),
+              color: barColor,
             ),
           ),
           Text(
             mins,
-            style: theme.textTheme.displayLarge?.copyWith(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w900,
-              color: cs.onSurface,
+            style: customization.typographyStyle.applyTo(
+              theme.textTheme.displayLarge!.copyWith(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w900,
+                color: cs.onSurface,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -719,15 +756,16 @@ class _SwissTypographicFace extends StatelessWidget {
   }
 }
 
-// 9. Aurora Horizon
 class _AuroraGlassFace extends StatelessWidget {
   const _AuroraGlassFace({
     required this.snapshot,
     required this.isFullScreen,
+    required this.customization,
   });
 
   final ClockSnapshot snapshot;
   final bool isFullScreen;
+  final WatchFaceCustomization customization;
 
   @override
   Widget build(BuildContext context) {
@@ -735,13 +773,13 @@ class _AuroraGlassFace extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 22),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF1E3A8A),
-            Color(0xFF0F766E),
-            Color(0xFF4338CA),
+            customization.customDialColor ?? const Color(0xFF1E3A8A),
+            const Color(0xFF0F766E),
+            const Color(0xFF4338CA),
           ],
         ),
       ),
@@ -751,11 +789,13 @@ class _AuroraGlassFace extends StatelessWidget {
           children: [
             Text(
               snapshot.digitalMainText,
-              style: TextStyle(
-                fontSize: isFullScreen ? 90 : 68,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-                fontFeatures: const [FontFeature.tabularFigures()],
+              style: customization.typographyStyle.applyTo(
+                TextStyle(
+                  fontSize: isFullScreen ? 90 : 68,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
             if (snapshot.showSeconds)
@@ -790,24 +830,27 @@ class _AuroraGlassFace extends StatelessWidget {
   }
 }
 
-// 10. Imperial Gold
 class _ImperialGoldFace extends StatelessWidget {
   const _ImperialGoldFace({
     required this.snapshot,
     required this.isFullScreen,
+    required this.customization,
   });
 
   final ClockSnapshot snapshot;
   final bool isFullScreen;
+  final WatchFaceCustomization customization;
 
   @override
   Widget build(BuildContext context) {
+    final Color gold =
+        customization.customAccentColor ?? const Color(0xFFD4AF37);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
       decoration: BoxDecoration(
-        color: const Color(0xFF14110B),
+        color: customization.customDialColor ?? const Color(0xFF14110B),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFD4AF37), width: 2.5),
+        border: Border.all(color: gold, width: 2.5),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -815,12 +858,14 @@ class _ImperialGoldFace extends StatelessWidget {
           children: [
             Text(
               snapshot.digitalMainText,
-              style: TextStyle(
-                fontSize: isFullScreen ? 88 : 68,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.5,
-                color: const Color(0xFFF3E5AB),
-                fontFeatures: const [FontFeature.tabularFigures()],
+              style: customization.typographyStyle.applyTo(
+                TextStyle(
+                  fontSize: isFullScreen ? 88 : 68,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.5,
+                  color: const Color(0xFFF3E5AB),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
             if (snapshot.showSeconds)
@@ -829,17 +874,17 @@ class _ImperialGoldFace extends StatelessWidget {
                 style: TextStyle(
                   fontSize: isFullScreen ? 40 : 34,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFFD4AF37),
+                  color: gold,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             const SizedBox(width: 12),
             Text(
               snapshot.periodLabel,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFFD4AF37),
+                color: gold,
               ),
             ),
           ],

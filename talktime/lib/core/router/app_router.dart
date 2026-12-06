@@ -10,6 +10,7 @@ import 'package:talktime/features/settings/presentation/screens/settings_screen.
 import 'package:talktime/features/talking_clock/presentation/screens/voice_settings_screen.dart';
 import 'package:talktime/features/utilities/presentation/screens/utilities_screen.dart';
 import 'package:talktime/features/watch_faces/presentation/screens/watch_faces_screen.dart';
+import 'package:talktime/features/widgets_bridge/presentation/screens/widgets_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -29,6 +30,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppConstants.watchFacesRoute,
         name: 'watchFaces',
         builder: (context, state) => const WatchFacesScreen(),
+      ),
+      GoRoute(
+        path: AppConstants.widgetsRoute,
+        name: 'widgets',
+        builder: (context, state) => const WidgetsScreen(),
       ),
       GoRoute(
         path: AppConstants.schedulerRoute,

@@ -1,53 +1,94 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:talktime/core/localization/app_localizations.dart';
+import 'package:talktime/core/providers/locale_provider.dart';
 import 'package:talktime/core/theme/app_spacing.dart';
-import 'package:talktime/core/widgets/accessible_card.dart';
+import 'package:talktime/features/utilities/presentation/widgets/countdown_timer_tab.dart';
+import 'package:talktime/features/utilities/presentation/widgets/stopwatch_tab.dart';
+import 'package:talktime/features/utilities/presentation/widgets/world_clock_tab.dart';
 
-class UtilitiesScreen extends StatelessWidget {
+enum _UtilityTab { worldClock, stopwatch, timer }
+
+class UtilitiesScreen extends ConsumerStatefulWidget {
   const UtilitiesScreen({super.key});
 
   @override
+  ConsumerState<UtilitiesScreen> createState() => _UtilitiesScreenState();
+}
+
+class _UtilitiesScreenState extends ConsumerState<UtilitiesScreen> {
+  _UtilityTab _selectedTab = _UtilityTab.worldClock;
+
+  @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colorScheme = theme.colorScheme;
+    final AppLocalizations l10n = ref.watch(l10nProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: Semantics(
           header: true,
-          child: const Text('World Clock, Stopwatch & Timer'),
+          child: Text(
+            l10n.text('utilities_title'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
           children: [
-            AccessibleCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.public_rounded,
-                        color: colorScheme.primary,
-                        size: 28,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          'Horological Utilities',
-                          style: theme.textTheme.titleLarge,
-                        ),
-                      ),
-                    ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.xs,
+              ),
+              child: SegmentedButton<_UtilityTab>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: _UtilityTab.worldClock,
+                    icon: const Icon(Icons.public_rounded, size: 18),
+                    label: Text(
+                      l10n.text('world_clock_tab'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Multi-city World Clock, Lap Stopwatch, and Spoken Countdown Timer will be activated in Phase 9.',
-                    style: theme.textTheme.bodyLarge,
+                  ButtonSegment(
+                    value: _UtilityTab.stopwatch,
+                    icon: const Icon(Icons.timer_outlined, size: 18),
+                    label: Text(
+                      l10n.text('stopwatch_tab'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  ButtonSegment(
+                    value: _UtilityTab.timer,
+                    icon: const Icon(Icons.hourglass_bottom_rounded, size: 18),
+                    label: Text(
+                      l10n.text('timer_tab'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
+                selected: {_selectedTab},
+                onSelectionChanged: (selection) {
+                  setState(() {
+                    _selectedTab = selection.first;
+                  });
+                },
               ),
+            ),
+            Expanded(
+              child: switch (_selectedTab) {
+                _UtilityTab.worldClock => const WorldClockTab(),
+                _UtilityTab.stopwatch => const StopwatchTab(),
+                _UtilityTab.timer => const CountdownTimerTab(),
+              },
             ),
           ],
         ),

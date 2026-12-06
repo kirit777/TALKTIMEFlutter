@@ -11,6 +11,7 @@ import 'package:talktime/core/theme/app_spacing.dart';
 import 'package:talktime/core/widgets/accessible_action_button.dart';
 import 'package:talktime/core/widgets/accessible_card.dart';
 import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
+import 'package:talktime/features/reminders/presentation/providers/reminders_provider.dart';
 import 'package:talktime/features/scheduler/presentation/providers/scheduler_provider.dart';
 import 'package:talktime/features/scheduler/services/announcement_scheduler_service.dart';
 import 'package:talktime/features/talking_clock/services/background_clock_bridge.dart';
@@ -27,6 +28,7 @@ class FeaturesHubScreen extends ConsumerWidget {
     final SchedulerState schedulerState = ref.watch(schedulerProvider);
     final SchedulerNotifier schedulerNotifier =
         ref.read(schedulerProvider.notifier);
+    final reminders = ref.watch(remindersProvider);
     final ThemeSettingsState themeState = ref.watch(themeSettingsProvider);
     final DateTime now = ref.watch(liveClockProvider);
     final AppLocalizations l10n = ref.watch(l10nProvider);
@@ -182,7 +184,19 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 5. Watch Face Gallery (40 Faces)
+            // 5. Optional Voice Control (Phase 10)
+            _FeatureNavCard(
+              key: const Key('open_voice_control_card'),
+              icon: Icons.mic_rounded,
+              accentColor: colorScheme.primary,
+              title: l10n.text('voice_control_title'),
+              subtitle: l10n.text('voice_control_subtitle'),
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () => context.push(AppConstants.voiceControlRoute),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 6. Watch Face Gallery (40 Faces)
             _FeatureNavCard(
               icon: Icons.watch_rounded,
               accentColor: colorScheme.primary,
@@ -194,7 +208,7 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 6. Native Home Screen Widgets (Phase 7)
+            // 7. Native Home Screen Widgets
             _FeatureNavCard(
               key: const Key('open_widgets_card'),
               icon: Icons.widgets_rounded,
@@ -206,7 +220,20 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 7. Clock Background Photo
+            // 8. Birthday & Date Reminders
+            _FeatureNavCard(
+              key: const Key('open_reminders_card'),
+              icon: Icons.cake_rounded,
+              accentColor: colorScheme.secondary,
+              title: l10n.text('reminders_title'),
+              subtitle:
+                  '${l10n.text('reminders_subtitle')} (${reminders.length})',
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () => context.push(AppConstants.remindersRoute),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 9. Clock Background Photo
             _FeatureNavCard(
               icon: Icons.wallpaper_rounded,
               accentColor: colorScheme.primary,
@@ -223,18 +250,7 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 8. Birthday & Date Reminders
-            _FeatureNavCard(
-              icon: Icons.cake_rounded,
-              accentColor: colorScheme.secondary,
-              title: l10n.text('reminders_title'),
-              subtitle: l10n.text('reminders_subtitle'),
-              hapticEnabled: themeState.hapticFeedbackEnabled,
-              onTap: () => context.push(AppConstants.remindersRoute),
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            // 9. World Clock, Stopwatch & Timer
+            // 10. World Clock, Stopwatch & Timer
             _FeatureNavCard(
               icon: Icons.timer_rounded,
               accentColor: colorScheme.primary,
@@ -245,7 +261,7 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 10. Settings & Languages
+            // 11. Settings & Languages
             _FeatureNavCard(
               icon: Icons.settings_rounded,
               accentColor: colorScheme.primary,

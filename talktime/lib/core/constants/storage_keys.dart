@@ -1,6 +1,9 @@
 class StorageKeys {
   const StorageKeys._();
 
+  // SharedPreferences Keys - First-Time Onboarding
+  static const String hasSeenOnboarding = 'pref_has_seen_onboarding';
+
   // SharedPreferences Keys - Appearance & Language
   static const String themeMode = 'pref_theme_mode';
   static const String languageCode = 'pref_language_code';
@@ -21,11 +24,22 @@ class StorageKeys {
   static const String customClockDialColor = 'pref_custom_clock_dial_color';
   static const String clockTypographyStyle = 'pref_clock_typography_style';
 
-  // SharedPreferences Keys - Home Screen Widgets (Phase 7)
+  // SharedPreferences Keys - Home Screen Widgets
   static const String widgetShowDate = 'pref_widget_show_date';
   static const String widgetTapSpeaksImmediately =
       'pref_widget_tap_speaks_immediately';
   static const String widgetDarkTheme = 'pref_widget_dark_theme';
+  static const String widgetTransparentBackground =
+      'pref_widget_transparent_background';
+
+  // SharedPreferences Keys - Optional Voice Control
+  static const String voiceControlHomeShortcut =
+      'pref_voice_control_home_shortcut';
+
+  // SharedPreferences Keys - Backup & Restore
+  static const String lastLocalBackupJson = 'pref_last_local_backup_json';
+  static const String lastLocalBackupTimestamp =
+      'pref_last_local_backup_timestamp';
 
   // SharedPreferences Keys - Active Speaking Hours Window
   static const String speakingWindowEnabled = 'pref_speaking_window_enabled';

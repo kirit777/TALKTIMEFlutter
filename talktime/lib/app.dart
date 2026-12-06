@@ -10,6 +10,7 @@ import 'package:talktime/core/providers/theme_provider.dart';
 import 'package:talktime/core/router/app_router.dart';
 import 'package:talktime/core/theme/app_theme.dart';
 import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
+import 'package:talktime/features/reminders/presentation/providers/reminders_provider.dart';
 import 'package:talktime/features/talking_clock/presentation/providers/tts_provider.dart';
 import 'package:talktime/features/widgets_bridge/presentation/providers/widget_provider.dart';
 import 'package:talktime/features/widgets_bridge/services/widget_service.dart';
@@ -62,8 +63,9 @@ class _TalkTimeAppState extends ConsumerState<TalkTimeApp> {
     final AppLocalizations l10n = ref.watch(l10nProvider);
     final GoRouter router = ref.watch(appRouterProvider);
 
-    // Keep foreground auto-announcements and home screen widgets synchronized
+    // Keep foreground auto-announcements, reminders & home screen widgets active
     ref.watch(autoAnnouncementCoordinatorProvider);
+    ref.watch(reminderAutoAnnouncerProvider);
     ref.watch(widgetAutoSyncCoordinatorProvider);
 
     return MaterialApp.router(

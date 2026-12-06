@@ -33,6 +33,10 @@ class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
       StorageKeys.widgetDarkTheme,
       defaultValue: true,
     );
+    final bool transparentBg = _storage.getBool(
+      StorageKeys.widgetTransparentBackground,
+      defaultValue: true,
+    );
 
     Future.microtask(() async {
       await _widgetService.initialize();
@@ -47,6 +51,7 @@ class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
       showDate: showDate,
       tapSpeaksImmediately: tapSpeaks,
       darkSurface: darkSurface,
+      transparentBackground: transparentBg,
       isPinSupported: false,
       lastSyncedAt: null,
     );
@@ -74,6 +79,12 @@ class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
   Future<void> setDarkSurface(bool value) async {
     state = state.copyWith(darkSurface: value);
     await _storage.setBool(StorageKeys.widgetDarkTheme, value);
+    await syncNow();
+  }
+
+  Future<void> setTransparentBackground(bool value) async {
+    state = state.copyWith(transparentBackground: value);
+    await _storage.setBool(StorageKeys.widgetTransparentBackground, value);
     await syncNow();
   }
 
@@ -116,6 +127,7 @@ class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
       use24HourFormat: dashboard.use24HourFormat,
       showDate: state.showDate,
       darkSurface: state.darkSurface,
+      transparentBackground: state.transparentBackground,
       talkingClockEnabled: dashboard.talkingClockEnabled,
       nextAnnouncementText: nextAnnouncementText,
       dateFormattedText: DateFormat('EEE, MMM d').format(now),
@@ -137,8 +149,6 @@ final widgetConfigProvider =
   WidgetConfigNotifier.new,
 );
 
-/// Watches active watch face, customization, language, 12/24h format, and
-/// talking status so native Android & iOS home screen widgets stay synced.
 class WidgetAutoSyncCoordinator extends Notifier<void> {
   @override
   void build() {

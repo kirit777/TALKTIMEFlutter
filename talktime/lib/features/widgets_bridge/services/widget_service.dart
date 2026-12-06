@@ -17,6 +17,9 @@ abstract class WidgetService {
 
 class HomeWidgetBridgeService implements WidgetService {
   static const String iosAppGroupId = 'group.com.talktime.talktime';
+  static const MethodChannel _nativeChannel = MethodChannel(
+    'com.talktime.talktime/background_clock',
+  );
   static const List<String> _androidProviders = [
     'TalkTimeSmallWidgetProvider',
     'TalkTimeMediumWidgetProvider',
@@ -37,10 +40,70 @@ class HomeWidgetBridgeService implements WidgetService {
   @override
   Future<void> syncPayload(WidgetSyncPayload payload) async {
     try {
-      final Map<String, Object> entries = payload.toStorageMap();
-      for (final MapEntry<String, Object> entry in entries.entries) {
-        await HomeWidget.saveWidgetData<Object>(entry.key, entry.value);
-      }
+      await HomeWidget.saveWidgetData<String>(
+        'active_watch_face_id',
+        payload.watchFaceId,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'active_watch_face_name',
+        payload.watchFaceName,
+      );
+      await HomeWidget.saveWidgetData<bool>(
+        'is_analog_face',
+        payload.isAnalog,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'accent_color_hex',
+        payload.accentColorHex,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'dial_color_hex',
+        payload.dialColorHex,
+      );
+      await HomeWidget.saveWidgetData<bool>(
+        'use_24_hour',
+        payload.use24HourFormat,
+      );
+      await HomeWidget.saveWidgetData<bool>(
+        'show_date',
+        payload.showDate,
+      );
+      await HomeWidget.saveWidgetData<bool>(
+        'dark_surface',
+        payload.darkSurface,
+      );
+      await HomeWidget.saveWidgetData<bool>(
+        'transparent_background',
+        payload.transparentBackground,
+      );
+      await HomeWidget.saveWidgetData<bool>(
+        'talking_clock_enabled',
+        payload.talkingClockEnabled,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'next_announcement_text',
+        payload.nextAnnouncementText,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'date_formatted_text',
+        payload.dateFormattedText,
+      );
+      await HomeWidget.saveWidgetData<bool>(
+        'tap_speaks_immediately',
+        payload.tapSpeaksImmediately,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'speak_button_label',
+        payload.speakButtonLabel,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'language_code',
+        payload.languageCode,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'tts_locale',
+        payload.ttsLocale,
+      );
 
       for (final String provider in _androidProviders) {
         await HomeWidget.updateWidget(
@@ -49,6 +112,9 @@ class HomeWidgetBridgeService implements WidgetService {
           iOSName: 'TalkTimeWidget',
         );
       }
+
+      // Immediately trigger native Android TalkTimeWidgetRenderer refresh
+      await _nativeChannel.invokeMethod<void>('updateWidgetsNow');
     } on MissingPluginException {
       // Safe no-op in tests.
     } on PlatformException catch (e) {

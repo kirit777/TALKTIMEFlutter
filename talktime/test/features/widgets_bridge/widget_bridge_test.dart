@@ -56,7 +56,7 @@ class _RecordingWidgetService implements WidgetService {
 void main() {
   group('WidgetConfigNotifier & WidgetService Synchronization', () {
     test(
-      'Syncs watch face, analog/digital state, language, and 12/24h format to native widgets',
+      'Syncs selected analog/digital face, transparent background, and language to widgets',
       () async {
         final TestStorageService storage = TestStorageService();
         final _RecordingWidgetService widgetService =
@@ -81,8 +81,9 @@ void main() {
           'classic_dress',
         );
         expect(widgetService.syncedPayloads.last.isAnalog, isTrue);
-        expect(widgetService.syncedPayloads.last.languageCode, 'en');
+        expect(widgetService.syncedPayloads.last.transparentBackground, isTrue);
 
+        // Switch to a digital watch face -> widget payload updates immediately
         await container
             .read(homeDashboardProvider.notifier)
             .selectWatchFace(
@@ -98,9 +99,9 @@ void main() {
 
         await container
             .read(widgetConfigProvider.notifier)
-            .setShowDate(false);
-        expect(storage.getBool(StorageKeys.widgetShowDate), isFalse);
-        expect(widgetService.syncedPayloads.last.showDate, isFalse);
+            .setTransparentBackground(false);
+        expect(storage.getBool(StorageKeys.widgetTransparentBackground), isFalse);
+        expect(widgetService.syncedPayloads.last.transparentBackground, isFalse);
       },
     );
 
@@ -180,10 +181,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Home Screen Widgets'), findsOneWidget);
-        // Both Small and Medium previews are visible above the fold and use LiveWatchFaceView
         expect(find.byType(LiveWatchFaceView), findsAtLeastNWidgets(2));
 
-        // Tapping Small widget preview speaks time directly
         await tester.tap(find.byKey(const Key('small_widget_preview_card')));
         await tester.pump();
 

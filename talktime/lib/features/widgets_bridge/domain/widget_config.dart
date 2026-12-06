@@ -3,6 +3,7 @@ class WidgetConfigState {
     required this.showDate,
     required this.tapSpeaksImmediately,
     required this.darkSurface,
+    required this.transparentBackground,
     required this.isPinSupported,
     required this.lastSyncedAt,
   });
@@ -10,6 +11,7 @@ class WidgetConfigState {
   final bool showDate;
   final bool tapSpeaksImmediately;
   final bool darkSurface;
+  final bool transparentBackground;
   final bool isPinSupported;
   final DateTime? lastSyncedAt;
 
@@ -17,6 +19,7 @@ class WidgetConfigState {
     bool? showDate,
     bool? tapSpeaksImmediately,
     bool? darkSurface,
+    bool? transparentBackground,
     bool? isPinSupported,
     DateTime? lastSyncedAt,
   }) {
@@ -25,6 +28,8 @@ class WidgetConfigState {
       tapSpeaksImmediately:
           tapSpeaksImmediately ?? this.tapSpeaksImmediately,
       darkSurface: darkSurface ?? this.darkSurface,
+      transparentBackground:
+          transparentBackground ?? this.transparentBackground,
       isPinSupported: isPinSupported ?? this.isPinSupported,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
     );
@@ -41,6 +46,7 @@ class WidgetSyncPayload {
     required this.use24HourFormat,
     required this.showDate,
     required this.darkSurface,
+    required this.transparentBackground,
     required this.talkingClockEnabled,
     required this.nextAnnouncementText,
     required this.dateFormattedText,
@@ -58,6 +64,7 @@ class WidgetSyncPayload {
   final bool use24HourFormat;
   final bool showDate;
   final bool darkSurface;
+  final bool transparentBackground;
   final bool talkingClockEnabled;
   final String nextAnnouncementText;
   final String dateFormattedText;
@@ -76,6 +83,7 @@ class WidgetSyncPayload {
       'use_24_hour': use24HourFormat,
       'show_date': showDate,
       'dark_surface': darkSurface,
+      'transparent_background': transparentBackground,
       'talking_clock_enabled': talkingClockEnabled,
       'next_announcement_text': nextAnnouncementText,
       'date_formatted_text': dateFormattedText,

@@ -3,51 +3,15 @@
     android:id="@+id/widget_root_container"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg_dark"
+    android:background="@drawable/widget_bg_transparent"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="4dp">
 
     <ImageView
-        android:id="@+id/widget_analog_dial_image"
-        android:layout_width="96dp"
-        android:layout_height="96dp"
-        android:contentDescription="Analog Watch Face"
-        android:scaleType="fitCenter"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/widget_face_title"
+        android:id="@+id/widget_face_bitmap"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:gravity="center"
-        android:maxLines="1"
-        android:text="TalkTime"
-        android:textColor="#60A5FA"
-        android:textSize="11sp"
-        android:textStyle="bold" />
-
-    <TextClock
-        android:id="@+id/widget_text_clock"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:format12Hour="h:mm a"
-        android:format24Hour="HH:mm"
-        android:gravity="center"
-        android:textColor="#F8FAFC"
-        android:textSize="26sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/widget_date_text"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:ellipsize="end"
-        android:gravity="center"
-        android:maxLines="1"
-        android:textColor="#94A3B8"
-        android:textSize="11sp" />
+        android:layout_height="match_parent"
+        android:contentDescription="TalkTime Small Watch Face"
+        android:scaleType="fitCenter" />
 </LinearLayout>

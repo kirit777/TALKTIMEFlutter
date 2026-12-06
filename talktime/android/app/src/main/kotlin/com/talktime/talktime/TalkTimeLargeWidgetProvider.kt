@@ -3,6 +3,7 @@ package com.talktime.talktime
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.os.Bundle
 
 class TalkTimeLargeWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
@@ -16,8 +17,25 @@ class TalkTimeLargeWidgetProvider : AppWidgetProvider() {
                 appWidgetManager = appWidgetManager,
                 appWidgetId = appWidgetId,
                 layoutResId = R.layout.talktime_widget_large,
-                size = TalkTimeWidgetRenderer.WidgetSize.LARGE
+                size = TalkTimeWidgetRenderer.WidgetSize.LARGE,
+                options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             )
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        TalkTimeWidgetRenderer.updateWidget(
+            context = context,
+            appWidgetManager = appWidgetManager,
+            appWidgetId = appWidgetId,
+            layoutResId = R.layout.talktime_widget_large,
+            size = TalkTimeWidgetRenderer.WidgetSize.LARGE,
+            options = newOptions
+        )
     }
 }

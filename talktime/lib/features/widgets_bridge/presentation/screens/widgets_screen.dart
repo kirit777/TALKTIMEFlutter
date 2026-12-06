@@ -44,15 +44,19 @@ class WidgetsScreen extends ConsumerWidget {
       watchFaceName: dashboard.activeWatchFace.name,
     );
 
-    final Color cardBg = widgetState.darkSurface
-        ? const Color(0xFF111827)
-        : const Color(0xFFFFFFFF);
-    final Color cardSubFg = widgetState.darkSurface
-        ? const Color(0xFF94A3B8)
+    final Color cardBg = widgetState.transparentBackground
+        ? Colors.transparent
+        : widgetState.darkSurface
+            ? const Color(0xFF111827)
+            : const Color(0xFFFFFFFF);
+    final Color cardSubFg = widgetState.darkSurface || widgetState.transparentBackground
+        ? colorScheme.onSurfaceVariant
         : const Color(0xFF475569);
-    final Color cardBorder = widgetState.darkSurface
-        ? const Color(0xFF293548)
-        : const Color(0xFFD8E0EC);
+    final Color cardBorder = widgetState.transparentBackground
+        ? colorScheme.outline.withValues(alpha: 0.45)
+        : widgetState.darkSurface
+            ? const Color(0xFF293548)
+            : const Color(0xFFD8E0EC);
 
     return Scaffold(
       appBar: AppBar(
@@ -75,6 +79,17 @@ class WidgetsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SwitchListTile.adaptive(
+                    key: const Key('widget_transparent_bg_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      'Transparent Widget Background',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    value: widgetState.transparentBackground,
+                    onChanged: widgetNotifier.setTransparentBackground,
+                  ),
+                  const Divider(),
+                  SwitchListTile.adaptive(
                     key: const Key('widget_show_date_switch'),
                     contentPadding: EdgeInsets.zero,
                     title: Text(
@@ -93,7 +108,9 @@ class WidgetsScreen extends ConsumerWidget {
                       style: theme.textTheme.titleMedium,
                     ),
                     value: widgetState.darkSurface,
-                    onChanged: widgetNotifier.setDarkSurface,
+                    onChanged: widgetState.transparentBackground
+                        ? null
+                        : widgetNotifier.setDarkSurface,
                   ),
                   const SizedBox(height: AppSpacing.md),
                   AccessibleActionButton(
@@ -296,24 +313,6 @@ class WidgetsScreen extends ConsumerWidget {
                       onPressed: () => dashboardNotifier.speakCurrentTime(now),
                       icon: const Icon(Icons.volume_up_rounded, size: 18),
                       label: Text(l10n.text('speak_time_now')),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            // 5. OS Platform Refresh Limitation Note
-            AccessibleCard(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline_rounded, color: colorScheme.primary),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      l10n.text('widget_platform_note'),
-                      style: theme.textTheme.bodyMedium,
                     ),
                   ),
                 ],

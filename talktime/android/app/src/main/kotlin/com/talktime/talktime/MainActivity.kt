@@ -21,6 +21,11 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "updateWidgetsNow" -> {
+                        TalkTimeWidgetRenderer.updateAllWidgets(this)
+                        result.success(true)
+                    }
+
                     "playChime" -> {
                         try {
                             val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 80)

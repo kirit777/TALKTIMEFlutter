@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:talktime/core/services/storage_service.dart';
-import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
+import 'package:talktime/features/talking_clock/domain/tts_settings.dart';
+import 'package:talktime/features/talking_clock/services/tts_service.dart';
 
 class InMemoryBox extends Fake implements Box<dynamic> {
   final Map<dynamic, dynamic> _entries = {};
@@ -105,16 +106,58 @@ class TestStorageService implements StorageService {
   }
 }
 
-class RecordingTimeSpeaker implements TimeSpeaker {
-  final List<String> spokenPhrases = [];
-  final List<String> spokenLocales = [];
+class RecordingTtsService implements TtsService {
+  final List<SpeechRequest> immediateRequests = [];
+  final List<SpeechRequest> queuedRequests = [];
+  bool _speaking = false;
 
   @override
-  Future<void> speak(String text, {String ttsLocale = 'en-US'}) async {
-    spokenPhrases.add(text);
-    spokenLocales.add(ttsLocale);
+  bool get isSpeaking => _speaking;
+
+  @override
+  int get queuedCount => queuedRequests.length;
+
+  @override
+  void Function(bool isSpeaking, int queuedCount)? onQueueStateChanged;
+
+  List<String> get spokenPhrases => [
+        ...immediateRequests.map((r) => r.text),
+        ...queuedRequests.map((r) => r.text),
+      ];
+
+  List<String> get spokenLocales => [
+        ...immediateRequests.map((r) => r.ttsLocale),
+        ...queuedRequests.map((r) => r.ttsLocale),
+      ];
+
+  @override
+  Future<List<TtsVoiceOption>> getInstalledVoices() async => const [
+        TtsVoiceOption(name: 'en-us-x-sfg-local', locale: 'en-US'),
+        TtsVoiceOption(name: 'gu-in-x-guf-local', locale: 'gu-IN'),
+      ];
+
+  @override
+  Future<void> speakImmediate(SpeechRequest request) async {
+    _speaking = true;
+    onQueueStateChanged?.call(true, queuedRequests.length);
+    immediateRequests.add(request);
+    _speaking = false;
+    onQueueStateChanged?.call(false, queuedRequests.length);
   }
 
   @override
-  Future<void> stop() async {}
+  Future<void> enqueue(SpeechRequest request) async {
+    if (request.dedupeKey != null &&
+        queuedRequests.any((r) => r.dedupeKey == request.dedupeKey)) {
+      return;
+    }
+    queuedRequests.add(request);
+  }
+
+  @override
+  Future<void> stopAll() async {
+    queuedRequests.clear();
+    _speaking = false;
+    onQueueStateChanged?.call(false, 0);
+  }
 }

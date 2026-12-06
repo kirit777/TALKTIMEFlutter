@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:talktime/app.dart';
 import 'package:talktime/core/providers/core_providers.dart';
 import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
+import 'package:talktime/features/talking_clock/services/tts_service.dart';
 
 import '../../helpers/test_storage_service.dart';
 
@@ -56,13 +57,13 @@ void main() {
       );
     });
 
-    test('speakCurrentTime invokes TimeSpeaker and resets isSpeaking', () async {
+    test('speakCurrentTime invokes TtsService and resets isSpeaking', () async {
       final TestStorageService storage = TestStorageService();
-      final RecordingTimeSpeaker speaker = RecordingTimeSpeaker();
+      final RecordingTtsService tts = RecordingTtsService();
       final ProviderContainer container = ProviderContainer(
         overrides: [
           storageServiceProvider.overrideWithValue(storage),
-          timeSpeakerProvider.overrideWithValue(speaker),
+          ttsServiceProvider.overrideWithValue(tts),
         ],
       );
       addTearDown(container.dispose);
@@ -71,9 +72,9 @@ void main() {
           .read(homeDashboardProvider.notifier)
           .speakCurrentTime(DateTime(2026, 12, 4, 9, 30));
 
-      expect(speaker.spokenPhrases, hasLength(1));
+      expect(tts.spokenPhrases, hasLength(1));
       expect(
-        speaker.spokenPhrases.first,
+        tts.spokenPhrases.first,
         'Good morning. The time is 9:30 AM. Today is Friday, December 4.',
       );
       expect(container.read(homeDashboardProvider).isSpeaking, isFalse);
@@ -88,13 +89,13 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final TestStorageService storage = TestStorageService();
-      final RecordingTimeSpeaker speaker = RecordingTimeSpeaker();
+      final RecordingTtsService tts = RecordingTtsService();
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             storageServiceProvider.overrideWithValue(storage),
-            timeSpeakerProvider.overrideWithValue(speaker),
+            ttsServiceProvider.overrideWithValue(tts),
           ],
           child: const TalkTimeApp(),
         ),
@@ -104,8 +105,8 @@ void main() {
       await tester.tap(find.byType(ElevatedButton));
       await tester.pump();
 
-      expect(speaker.spokenPhrases, hasLength(1));
-      expect(speaker.spokenPhrases.first, contains('The time is'));
+      expect(tts.spokenPhrases, hasLength(1));
+      expect(tts.spokenPhrases.first, contains('The time is'));
     });
 
     testWidgets('Features button opens Features Hub with Talking Clock controls', (
@@ -117,13 +118,13 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final TestStorageService storage = TestStorageService();
-      final RecordingTimeSpeaker speaker = RecordingTimeSpeaker();
+      final RecordingTtsService tts = RecordingTtsService();
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             storageServiceProvider.overrideWithValue(storage),
-            timeSpeakerProvider.overrideWithValue(speaker),
+            ttsServiceProvider.overrideWithValue(tts),
           ],
           child: const TalkTimeApp(),
         ),

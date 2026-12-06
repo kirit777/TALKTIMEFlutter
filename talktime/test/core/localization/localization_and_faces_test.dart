@@ -6,7 +6,7 @@ import 'package:talktime/core/constants/storage_keys.dart';
 import 'package:talktime/core/localization/app_language.dart';
 import 'package:talktime/core/localization/app_localizations.dart';
 import 'package:talktime/core/providers/core_providers.dart';
-import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
+import 'package:talktime/features/talking_clock/services/tts_service.dart';
 
 import '../../helpers/test_storage_service.dart';
 
@@ -40,24 +40,22 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
 
         final TestStorageService storage = TestStorageService();
-        final RecordingTimeSpeaker speaker = RecordingTimeSpeaker();
+        final RecordingTtsService tts = RecordingTtsService();
 
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
               storageServiceProvider.overrideWithValue(storage),
-              timeSpeakerProvider.overrideWithValue(speaker),
+              ttsServiceProvider.overrideWithValue(tts),
             ],
             child: const TalkTimeApp(),
           ),
         );
         await tester.pump();
 
-        // Open Settings via the top-right gear icon
         await tester.tap(find.byIcon(Icons.settings_rounded));
         await tester.pumpAndSettle();
 
-        // Scroll Gujarati option fully into the viewport and tap it
         final Finder gujaratiOption =
             find.byKey(const Key('language_option_gu'));
         await tester.scrollUntilVisible(
@@ -72,10 +70,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(storage.getString(StorageKeys.languageCode), 'gu');
-        expect(speaker.spokenLocales.last, 'gu-IN');
-        expect(speaker.spokenPhrases.last, contains('નમસ્તે'));
+        expect(tts.spokenLocales.last, 'gu-IN');
+        expect(tts.spokenPhrases.last, contains('નમસ્તે'));
 
-        // Navigate back to Home and verify Gujarati button text is active
         await tester.pageBack();
         await tester.pumpAndSettle();
 

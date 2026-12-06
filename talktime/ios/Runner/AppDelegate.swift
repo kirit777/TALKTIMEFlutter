@@ -1,3 +1,4 @@
+import AudioToolbox
 import Flutter
 import UIKit
 import UserNotifications
@@ -17,6 +18,9 @@ import UserNotifications
       )
       channel.setMethodCallHandler { call, result in
         switch call.method {
+        case "playChime":
+          AudioServicesPlaySystemSound(1057)
+          result(true)
         case "startBackgroundClock":
           guard let args = call.arguments as? [String: Any],
                 let intervalMinutes = args["intervalMinutes"] as? Int else {

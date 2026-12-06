@@ -1,9 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:talktime/core/constants/storage_keys.dart';
 import 'package:talktime/core/localization/app_language.dart';
 import 'package:talktime/core/localization/app_localizations.dart';
@@ -13,54 +11,11 @@ import 'package:talktime/core/services/storage_service.dart';
 import 'package:talktime/features/clock_engine/domain/clock_snapshot.dart';
 import 'package:talktime/features/clock_engine/presentation/providers/clock_engine_provider.dart';
 import 'package:talktime/features/clock_engine/services/clock_service.dart';
-import 'package:talktime/features/talking_clock/services/background_clock_bridge.dart';
+import 'package:talktime/features/scheduler/domain/announcement_schedule.dart';
+import 'package:talktime/features/scheduler/presentation/providers/scheduler_provider.dart';
+import 'package:talktime/features/talking_clock/presentation/providers/tts_provider.dart';
+import 'package:talktime/features/talking_clock/services/tts_service.dart';
 import 'package:talktime/features/watch_faces/domain/watch_face_descriptor.dart';
-
-abstract class TimeSpeaker {
-  Future<void> speak(String text, {String ttsLocale = 'en-US'});
-  Future<void> stop();
-}
-
-class PlatformTimeSpeaker implements TimeSpeaker {
-  PlatformTimeSpeaker() : _tts = FlutterTts();
-
-  final FlutterTts _tts;
-  String? _activeLocale;
-
-  @override
-  Future<void> speak(String text, {String ttsLocale = 'en-US'}) async {
-    try {
-      if (_activeLocale != ttsLocale) {
-        await _tts.setLanguage(ttsLocale);
-        await _tts.setSpeechRate(0.48);
-        await _tts.setPitch(1.0);
-        await _tts.awaitSpeakCompletion(true);
-        _activeLocale = ttsLocale;
-      }
-      await _tts.stop();
-      await _tts.speak(text);
-    } on MissingPluginException {
-      // Safe no-op in widget tests.
-    } on PlatformException {
-      // Ignore transient platform audio interruptions.
-    }
-  }
-
-  @override
-  Future<void> stop() async {
-    try {
-      await _tts.stop();
-    } on MissingPluginException {
-      // Safe no-op in tests.
-    } on PlatformException {
-      // Ignore stop errors.
-    }
-  }
-}
-
-final timeSpeakerProvider = Provider<TimeSpeaker>((ref) {
-  return PlatformTimeSpeaker();
-});
 
 final liveClockProvider = Provider<DateTime>((ref) {
   return ref.watch(clockTickerProvider);
@@ -90,8 +45,8 @@ class HomeDashboardState {
     required this.lastSpokenPhrase,
     required this.nextReminder,
     this.speakingWindowEnabled = true,
-    this.speakingWindowStartMinutes = 8 * 60, // 8:00 AM
-    this.speakingWindowEndMinutes = 21 * 60, // 9:00 PM
+    this.speakingWindowStartMinutes = 8 * 60,
+    this.speakingWindowEndMinutes = 21 * 60,
   });
 
   final bool talkingClockEnabled;
@@ -103,8 +58,6 @@ class HomeDashboardState {
   final bool isSpeaking;
   final String? lastSpokenPhrase;
   final UpcomingReminderSummary? nextReminder;
-
-  /// Custom active hours window (e.g. 8:00 AM to 9:00 PM).
   final bool speakingWindowEnabled;
   final int speakingWindowStartMinutes;
   final int speakingWindowEndMinutes;
@@ -155,7 +108,6 @@ class HomeDashboardState {
     );
   }
 
-  /// Checks whether [timestamp] falls inside the user's configured active window.
   bool isWithinSpeakingWindow(DateTime timestamp) {
     if (!speakingWindowEnabled) return true;
     final int currentMin = timestamp.hour * 60 + timestamp.minute;
@@ -166,12 +118,10 @@ class HomeDashboardState {
       return currentMin >= speakingWindowStartMinutes &&
           currentMin <= speakingWindowEndMinutes;
     }
-    // Overnight wrap (e.g. 22:00 to 07:00)
     return currentMin >= speakingWindowStartMinutes ||
         currentMin <= speakingWindowEndMinutes;
   }
 
-  /// Calculates the next scheduled announcement respecting the active time range.
   DateTime? computeNextAnnouncementTime(DateTime now) {
     if (!talkingClockEnabled || intervalMinutes <= 0) {
       return null;
@@ -186,7 +136,6 @@ class HomeDashboardState {
       return candidate;
     }
 
-    // Advance up to 48 hours to find the first interval slot inside the active range
     final int maxSteps = (48 * 60) ~/ intervalMinutes + 2;
     for (int i = 0; i < maxSteps; i++) {
       if (isWithinSpeakingWindow(candidate)) {
@@ -210,10 +159,8 @@ class HomeDashboardState {
 
 class HomeDashboardNotifier extends Notifier<HomeDashboardState> {
   StorageService get _storage => ref.read(storageServiceProvider);
-  TimeSpeaker get _speaker => ref.read(timeSpeakerProvider);
+  TtsService get _ttsService => ref.read(ttsServiceProvider);
   ClockService get _clockService => ref.read(clockServiceProvider);
-  BackgroundClockService get _backgroundService =>
-      ref.read(backgroundClockServiceProvider);
 
   @override
   HomeDashboardState build() {
@@ -257,7 +204,14 @@ class HomeDashboardNotifier extends Notifier<HomeDashboardState> {
     final WatchFaceDescriptor resolvedFace =
         WatchFaceDescriptor.fromStorageValue(savedFace);
 
-    final HomeDashboardState initialState = HomeDashboardState(
+    ref.watch(localeProvider);
+    Future.microtask(() {
+      if (ref.mounted) {
+        ref.read(schedulerProvider.notifier).syncNativeBackgroundSchedules();
+      }
+    });
+
+    return HomeDashboardState(
       talkingClockEnabled: talkingEnabled,
       intervalMinutes: savedInterval > 0 ? savedInterval : 15,
       use24HourFormat: use24Hour,
@@ -271,22 +225,6 @@ class HomeDashboardNotifier extends Notifier<HomeDashboardState> {
       speakingWindowStartMinutes: windowStart,
       speakingWindowEndMinutes: windowEnd,
     );
-
-    final AppLanguage activeLanguage = ref.watch(localeProvider);
-    Future.microtask(() {
-      _backgroundService.syncSchedule(
-        enabled: initialState.talkingClockEnabled,
-        intervalMinutes: initialState.intervalMinutes,
-        language: activeLanguage,
-        use24HourFormat: initialState.use24HourFormat,
-        includeDate: initialState.showDate,
-        windowEnabled: initialState.speakingWindowEnabled,
-        windowStartMinutes: initialState.speakingWindowStartMinutes,
-        windowEndMinutes: initialState.speakingWindowEndMinutes,
-      );
-    });
-
-    return initialState;
   }
 
   UpcomingReminderSummary? _loadNextReminderPreview() {
@@ -303,20 +241,6 @@ class HomeDashboardNotifier extends Notifier<HomeDashboardState> {
       );
     }
     return null;
-  }
-
-  Future<void> _syncBackgroundEngine() async {
-    final AppLanguage language = ref.read(localeProvider);
-    await _backgroundService.syncSchedule(
-      enabled: state.talkingClockEnabled,
-      intervalMinutes: state.intervalMinutes,
-      language: language,
-      use24HourFormat: state.use24HourFormat,
-      includeDate: state.showDate,
-      windowEnabled: state.speakingWindowEnabled,
-      windowStartMinutes: state.speakingWindowStartMinutes,
-      windowEndMinutes: state.speakingWindowEndMinutes,
-    );
   }
 
   Future<void> selectWatchFace(WatchFaceDescriptor face) async {
@@ -336,9 +260,9 @@ class HomeDashboardNotifier extends Notifier<HomeDashboardState> {
   Future<void> toggleTalkingClock(bool enabled) async {
     state = state.copyWith(talkingClockEnabled: enabled);
     await _storage.setBool(StorageKeys.talkingClockEnabled, enabled);
-    await _syncBackgroundEngine();
+    await ref.read(schedulerProvider.notifier).syncNativeBackgroundSchedules();
     if (!enabled && ref.mounted && state.isSpeaking) {
-      await _speaker.stop();
+      await _ttsService.stopAll();
       if (ref.mounted) {
         state = state.copyWith(isSpeaking: false);
       }
@@ -353,13 +277,13 @@ class HomeDashboardNotifier extends Notifier<HomeDashboardState> {
     );
     await _storage.setInt(StorageKeys.announcementIntervalMinutes, minutes);
     await _storage.setBool(StorageKeys.talkingClockEnabled, true);
-    await _syncBackgroundEngine();
+    await ref.read(schedulerProvider.notifier).syncNativeBackgroundSchedules();
   }
 
   Future<void> setSpeakingWindowEnabled(bool enabled) async {
     state = state.copyWith(speakingWindowEnabled: enabled);
     await _storage.setBool(StorageKeys.speakingWindowEnabled, enabled);
-    await _syncBackgroundEngine();
+    await ref.read(schedulerProvider.notifier).syncNativeBackgroundSchedules();
   }
 
   Future<void> setSpeakingWindowRange({
@@ -376,13 +300,13 @@ class HomeDashboardNotifier extends Notifier<HomeDashboardState> {
     await _storage.setBool(StorageKeys.speakingWindowEnabled, true);
     await _storage.setInt(StorageKeys.speakingWindowStartMinutes, startMin);
     await _storage.setInt(StorageKeys.speakingWindowEndMinutes, endMin);
-    await _syncBackgroundEngine();
+    await ref.read(schedulerProvider.notifier).syncNativeBackgroundSchedules();
   }
 
   Future<void> toggle24HourFormat(bool value) async {
     state = state.copyWith(use24HourFormat: value);
     await _storage.setBool(StorageKeys.use24HourFormat, value);
-    await _syncBackgroundEngine();
+    await ref.read(schedulerProvider.notifier).syncNativeBackgroundSchedules();
   }
 
   Future<void> toggleShowSeconds(bool value) async {
@@ -393,24 +317,39 @@ class HomeDashboardNotifier extends Notifier<HomeDashboardState> {
   Future<void> toggleShowDate(bool value) async {
     state = state.copyWith(showDate: value);
     await _storage.setBool(StorageKeys.showDate, value);
-    await _syncBackgroundEngine();
+    await ref.read(schedulerProvider.notifier).syncNativeBackgroundSchedules();
   }
 
   Future<void> speakCurrentTime([DateTime? overrideTime]) async {
     final DateTime now = overrideTime ?? _clockService.now();
     final AppLanguage language = ref.read(localeProvider);
     final AppLocalizations l10n = AppLocalizations(language);
+    final ttsSettings = ref.read(ttsSettingsProvider);
     final String phrase = l10n.buildSpokenTimeAnnouncement(
       timestamp: now,
       use24HourFormat: state.use24HourFormat,
       includeDate: state.showDate,
+      format: ttsSettings.announcementFormat,
+      includeAmPm: ttsSettings.includeAmPm,
     );
     state = state.copyWith(
       isSpeaking: true,
       lastSpokenPhrase: phrase,
     );
     try {
-      await _speaker.speak(phrase, ttsLocale: language.ttsLocale);
+      await ref.read(ttsSettingsProvider.notifier).speakTime(
+            timestamp: now,
+            use24HourFormat: state.use24HourFormat,
+            includeDate: state.showDate,
+            immediate: true,
+          );
+      if (ref.mounted) {
+        await ref.read(schedulerProvider.notifier).logAnnouncement(
+              sourceType: AnnouncementSourceType.manual,
+              spokenText: phrase,
+              timestamp: now,
+            );
+      }
     } finally {
       if (ref.mounted) {
         state = state.copyWith(isSpeaking: false);

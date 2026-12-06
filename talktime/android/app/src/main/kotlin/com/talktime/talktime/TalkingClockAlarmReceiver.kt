@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import org.json.JSONArray
 import java.util.Calendar
 
 class TalkingClockAlarmReceiver : BroadcastReceiver() {
@@ -20,21 +21,43 @@ class TalkingClockAlarmReceiver : BroadcastReceiver() {
         val use24Hour = prefs.getBoolean(KEY_USE_24H, false)
         val includeDate = prefs.getBoolean(KEY_INCLUDE_DATE, true)
 
-        val windowEnabled = prefs.getBoolean(KEY_WINDOW_ENABLED, true)
-        val windowStartMin = prefs.getInt(KEY_WINDOW_START_MIN, 8 * 60)
-        val windowEndMin = prefs.getInt(KEY_WINDOW_END_MIN, 21 * 60)
+        val quietEnabled = prefs.getBoolean(KEY_QUIET_ENABLED, false)
+        val quietStartMin = prefs.getInt(KEY_QUIET_START_MIN, 22 * 60)
+        val quietEndMin = prefs.getInt(KEY_QUIET_END_MIN, 7 * 60)
+        val schedulesJson = prefs.getString(KEY_SCHEDULES_JSON, "[]") ?: "[]"
 
         val cal = Calendar.getInstance()
         val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-        val withinWindow = !windowEnabled || isWithinWindow(nowMinutes, windowStartMin, windowEndMin)
+        val isoWeekday = when (cal.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.MONDAY -> 1
+            Calendar.TUESDAY -> 2
+            Calendar.WEDNESDAY -> 3
+            Calendar.THURSDAY -> 4
+            Calendar.FRIDAY -> 5
+            Calendar.SATURDAY -> 6
+            else -> 7
+        }
 
-        if (withinWindow) {
+        val isQuiet = quietEnabled && isWithinWindow(nowMinutes, quietStartMin, quietEndMin)
+        var shouldSpeak = !isQuiet
+        var effectiveIncludeDate = includeDate
+
+        if (shouldSpeak && schedulesJson != "[]") {
+            val matchedObj = findMatchingScheduleJson(schedulesJson, nowMinutes, isoWeekday)
+            if (matchedObj != null) {
+                effectiveIncludeDate = matchedObj.optBoolean("includeDate", includeDate)
+            } else {
+                shouldSpeak = false
+            }
+        }
+
+        if (shouldSpeak) {
             val serviceIntent = Intent(context, TalkingClockBackgroundService::class.java).apply {
                 action = TalkingClockBackgroundService.ACTION_SPEAK_NOW
                 putExtra(KEY_LANG_CODE, languageCode)
                 putExtra(KEY_TTS_LOCALE, ttsLocale)
                 putExtra(KEY_USE_24H, use24Hour)
-                putExtra(KEY_INCLUDE_DATE, includeDate)
+                putExtra(KEY_INCLUDE_DATE, effectiveIncludeDate)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(serviceIntent)
@@ -44,6 +67,41 @@ class TalkingClockAlarmReceiver : BroadcastReceiver() {
         }
 
         scheduleNextAlarm(context, intervalMinutes)
+    }
+
+    private fun findMatchingScheduleJson(
+        schedulesJson: String,
+        nowMinutes: Int,
+        isoWeekday: Int
+    ): org.json.JSONObject? {
+        return try {
+            val array = JSONArray(schedulesJson)
+            for (i in 0 until array.length()) {
+                val obj = array.getJSONObject(i)
+                if (!obj.optBoolean("enabled", true)) continue
+                val interval = obj.optInt("intervalMinutes", 15).coerceAtLeast(1)
+                if (nowMinutes % interval != 0) continue
+
+                val startMin = obj.optInt("startMinutes", 0)
+                val endMin = obj.optInt("endMinutes", 1439)
+                if (!isWithinWindow(nowMinutes, startMin, endMin)) continue
+
+                val days = obj.optJSONArray("weekdays")
+                var dayMatches = days == null || days.length() == 0
+                if (days != null) {
+                    for (d in 0 until days.length()) {
+                        if (days.getInt(d) == isoWeekday) {
+                            dayMatches = true
+                            break
+                        }
+                    }
+                }
+                if (dayMatches) return obj
+            }
+            null
+        } catch (_: Exception) {
+            null
+        }
     }
 
     companion object {
@@ -57,6 +115,10 @@ class TalkingClockAlarmReceiver : BroadcastReceiver() {
         const val KEY_WINDOW_ENABLED = "bg_window_enabled"
         const val KEY_WINDOW_START_MIN = "bg_window_start_min"
         const val KEY_WINDOW_END_MIN = "bg_window_end_min"
+        const val KEY_SCHEDULES_JSON = "bg_schedules_json"
+        const val KEY_QUIET_ENABLED = "bg_quiet_enabled"
+        const val KEY_QUIET_START_MIN = "bg_quiet_start_min"
+        const val KEY_QUIET_END_MIN = "bg_quiet_end_min"
         private const val REQUEST_CODE = 4041
 
         fun isWithinWindow(nowMinutes: Int, startMin: Int, endMin: Int): Boolean {
@@ -68,18 +130,25 @@ class TalkingClockAlarmReceiver : BroadcastReceiver() {
             }
         }
 
-        fun scheduleNextAlarm(context: Context, intervalMinutes: Int) {
+        fun scheduleNextAlarm(
+            context: Context,
+            intervalMinutes: Int,
+            overrideTriggerMs: Long? = null
+        ) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val now = Calendar.getInstance()
-            val minutesSinceMidnight = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-            val nextSlotMinutes = ((minutesSinceMidnight / intervalMinutes) + 1) * intervalMinutes
-
-            val triggerCal = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-                add(Calendar.MINUTE, nextSlotMinutes)
+            val triggerAtMillis: Long = overrideTriggerMs ?: run {
+                val now = Calendar.getInstance()
+                val minutesSinceMidnight =
+                    now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+                val step = 1
+                val nextSlotMinutes = minutesSinceMidnight + step
+                Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                    add(Calendar.MINUTE, nextSlotMinutes)
+                }.timeInMillis
             }
 
             val intent = Intent(context, TalkingClockAlarmReceiver::class.java)
@@ -94,26 +163,26 @@ class TalkingClockAlarmReceiver : BroadcastReceiver() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
                     alarmManager.setAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP,
-                        triggerCal.timeInMillis,
+                        triggerAtMillis,
                         pendingIntent
                     )
                 } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     alarmManager.setExactAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP,
-                        triggerCal.timeInMillis,
+                        triggerAtMillis,
                         pendingIntent
                     )
                 } else {
                     alarmManager.setExact(
                         AlarmManager.RTC_WAKEUP,
-                        triggerCal.timeInMillis,
+                        triggerAtMillis,
                         pendingIntent
                     )
                 }
             } catch (_: SecurityException) {
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
-                    triggerCal.timeInMillis,
+                    triggerAtMillis,
                     pendingIntent
                 )
             }

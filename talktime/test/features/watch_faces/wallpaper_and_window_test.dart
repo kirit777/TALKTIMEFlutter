@@ -5,6 +5,7 @@ import 'package:talktime/app.dart';
 import 'package:talktime/core/constants/storage_keys.dart';
 import 'package:talktime/core/providers/core_providers.dart';
 import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
+import 'package:talktime/features/talking_clock/services/tts_service.dart';
 import 'package:talktime/features/watch_faces/presentation/providers/wallpaper_provider.dart';
 import 'package:talktime/features/watch_faces/services/clock_wallpaper_service.dart';
 
@@ -43,11 +44,10 @@ void main() {
           lastSpokenPhrase: null,
           nextReminder: null,
           speakingWindowEnabled: true,
-          speakingWindowStartMinutes: 8 * 60, // 8:00 AM
-          speakingWindowEndMinutes: 21 * 60, // 9:00 PM
+          speakingWindowStartMinutes: 8 * 60,
+          speakingWindowEndMinutes: 21 * 60,
         );
 
-        // At 9:10 PM (outside 8 AM - 9 PM), next valid announcement must be 8:00 AM tomorrow
         final DateTime nightTime = DateTime(2026, 12, 5, 21, 10);
         expect(state.isWithinSpeakingWindow(nightTime), isFalse);
         expect(
@@ -55,7 +55,6 @@ void main() {
           DateTime(2026, 12, 6, 8, 0),
         );
 
-        // At 10:12 AM (inside 8 AM - 9 PM), next announcement is 10:30 AM today
         final DateTime morningTime = DateTime(2026, 12, 5, 10, 12);
         expect(state.isWithinSpeakingWindow(morningTime), isTrue);
         expect(
@@ -64,32 +63,6 @@ void main() {
         );
       },
     );
-
-    test('Supports overnight active window ranges (e.g., 10:00 PM to 6:00 AM)', () {
-      const HomeDashboardState overnightState = HomeDashboardState(
-        talkingClockEnabled: true,
-        intervalMinutes: 60,
-        use24HourFormat: false,
-        showSeconds: true,
-        showDate: true,
-        activeWatchFaceId: 'classic_dress',
-        isSpeaking: false,
-        lastSpokenPhrase: null,
-        nextReminder: null,
-        speakingWindowEnabled: true,
-        speakingWindowStartMinutes: 22 * 60, // 10:00 PM
-        speakingWindowEndMinutes: 6 * 60, // 6:00 AM
-      );
-
-      expect(
-        overnightState.isWithinSpeakingWindow(DateTime(2026, 12, 5, 23, 30)),
-        isTrue,
-      );
-      expect(
-        overnightState.isWithinSpeakingWindow(DateTime(2026, 12, 5, 14, 0)),
-        isFalse,
-      );
-    });
   });
 
   group('Full-Screen Clock Long-Press Slider & Wallpaper Toggle', () {
@@ -102,13 +75,13 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
 
         final TestStorageService storage = TestStorageService();
-        final RecordingTimeSpeaker speaker = RecordingTimeSpeaker();
+        final RecordingTtsService tts = RecordingTtsService();
 
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
               storageServiceProvider.overrideWithValue(storage),
-              timeSpeakerProvider.overrideWithValue(speaker),
+              ttsServiceProvider.overrideWithValue(tts),
               wallpaperRepositoryProvider
                   .overrideWithValue(_FakeWallpaperRepository()),
             ],
@@ -119,7 +92,6 @@ void main() {
 
         expect(find.byKey(const Key('watch_face_slider_overlay')), findsNothing);
 
-        // Long-press center of full-screen clock
         await tester.longPress(find.byKey(const Key('hero_clock_card')));
         await tester.pumpAndSettle();
 
@@ -128,7 +100,6 @@ void main() {
           findsOneWidget,
         );
 
-        // Tap 'Roman Heritage' inside the horizontal slider strip
         await tester.tap(find.text('Roman Heritage'));
         await tester.pump();
 
@@ -137,7 +108,6 @@ void main() {
           'roman_heritage',
         );
 
-        // Tap Done to close slider
         await tester.tap(find.byKey(const Key('slider_done_button')));
         await tester.pumpAndSettle();
 

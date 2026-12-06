@@ -2,6 +2,8 @@ package com.talktime.talktime
 
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -19,6 +21,15 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "playChime" -> {
+                        try {
+                            val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 80)
+                            toneGen.startTone(ToneGenerator.TONE_PROP_BEEP2, 260)
+                        } catch (_: Exception) {
+                        }
+                        result.success(true)
+                    }
+
                     "startBackgroundClock" -> {
                         val interval = call.argument<Int>("intervalMinutes") ?: 15
                         val langCode = call.argument<String>("languageCode") ?: "en"
@@ -28,6 +39,11 @@ class MainActivity : FlutterActivity() {
                         val windowEnabled = call.argument<Boolean>("windowEnabled") ?: true
                         val windowStart = call.argument<Int>("windowStartMinutes") ?: (8 * 60)
                         val windowEnd = call.argument<Int>("windowEndMinutes") ?: (21 * 60)
+                        val schedulesJson = call.argument<String>("schedulesJson") ?: "[]"
+                        val quietEnabled = call.argument<Boolean>("quietHoursEnabled") ?: false
+                        val quietStart = call.argument<Int>("quietStartMinutes") ?: (22 * 60)
+                        val quietEnd = call.argument<Int>("quietEndMinutes") ?: (7 * 60)
+                        val nextTriggerMs = call.argument<Number>("nextTriggerEpochMs")?.toLong() ?: 0L
 
                         val prefs = getSharedPreferences(
                             TalkingClockAlarmReceiver.PREFS_NAME,
@@ -43,6 +59,10 @@ class MainActivity : FlutterActivity() {
                             .putBoolean(TalkingClockAlarmReceiver.KEY_WINDOW_ENABLED, windowEnabled)
                             .putInt(TalkingClockAlarmReceiver.KEY_WINDOW_START_MIN, windowStart)
                             .putInt(TalkingClockAlarmReceiver.KEY_WINDOW_END_MIN, windowEnd)
+                            .putString(TalkingClockAlarmReceiver.KEY_SCHEDULES_JSON, schedulesJson)
+                            .putBoolean(TalkingClockAlarmReceiver.KEY_QUIET_ENABLED, quietEnabled)
+                            .putInt(TalkingClockAlarmReceiver.KEY_QUIET_START_MIN, quietStart)
+                            .putInt(TalkingClockAlarmReceiver.KEY_QUIET_END_MIN, quietEnd)
                             .apply()
 
                         val serviceIntent = Intent(this, TalkingClockBackgroundService::class.java)
@@ -51,7 +71,11 @@ class MainActivity : FlutterActivity() {
                         } else {
                             startService(serviceIntent)
                         }
-                        TalkingClockAlarmReceiver.scheduleNextAlarm(this, interval)
+                        TalkingClockAlarmReceiver.scheduleNextAlarm(
+                            this,
+                            interval,
+                            overrideTriggerMs = if (nextTriggerMs > System.currentTimeMillis()) nextTriggerMs else null
+                        )
                         result.success(true)
                     }
 

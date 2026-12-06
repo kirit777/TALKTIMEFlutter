@@ -4,8 +4,10 @@ import 'package:talktime/core/constants/app_constants.dart';
 import 'package:talktime/features/features_hub/presentation/screens/features_hub_screen.dart';
 import 'package:talktime/features/home/presentation/screens/home_screen.dart';
 import 'package:talktime/features/reminders/presentation/screens/reminders_screen.dart';
+import 'package:talktime/features/scheduler/presentation/screens/announcement_history_screen.dart';
 import 'package:talktime/features/scheduler/presentation/screens/scheduler_screen.dart';
 import 'package:talktime/features/settings/presentation/screens/settings_screen.dart';
+import 'package:talktime/features/talking_clock/presentation/screens/voice_settings_screen.dart';
 import 'package:talktime/features/utilities/presentation/screens/utilities_screen.dart';
 import 'package:talktime/features/watch_faces/presentation/screens/watch_faces_screen.dart';
 
@@ -32,6 +34,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppConstants.schedulerRoute,
         name: 'scheduler',
         builder: (context, state) => const SchedulerScreen(),
+      ),
+      GoRoute(
+        path: AppConstants.announcementHistoryRoute,
+        name: 'announcementHistory',
+        builder: (context, state) => const AnnouncementHistoryScreen(),
+      ),
+      GoRoute(
+        path: AppConstants.voiceSettingsRoute,
+        name: 'voiceSettings',
+        builder: (context, state) => const VoiceSettingsScreen(),
       ),
       GoRoute(
         path: AppConstants.remindersRoute,

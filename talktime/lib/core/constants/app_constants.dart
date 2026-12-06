@@ -9,6 +9,8 @@ class AppConstants {
   static const String featuresHubRoute = '/features';
   static const String watchFacesRoute = '/watch-faces';
   static const String schedulerRoute = '/scheduler';
+  static const String announcementHistoryRoute = '/announcement-history';
+  static const String voiceSettingsRoute = '/voice-settings';
   static const String remindersRoute = '/reminders';
   static const String utilitiesRoute = '/utilities';
   static const String settingsRoute = '/settings';

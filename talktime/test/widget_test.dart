@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talktime/app.dart';
 import 'package:talktime/core/providers/core_providers.dart';
-import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
+import 'package:talktime/features/talking_clock/services/tts_service.dart';
 
 import 'helpers/test_storage_service.dart';
 
@@ -17,13 +17,13 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final TestStorageService storage = TestStorageService();
-      final RecordingTimeSpeaker speaker = RecordingTimeSpeaker();
+      final RecordingTtsService tts = RecordingTtsService();
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             storageServiceProvider.overrideWithValue(storage),
-            timeSpeakerProvider.overrideWithValue(speaker),
+            ttsServiceProvider.overrideWithValue(tts),
           ],
           child: const TalkTimeApp(),
         ),

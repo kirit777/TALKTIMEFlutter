@@ -8,7 +8,7 @@ import 'package:talktime/core/constants/storage_keys.dart';
 import 'package:talktime/core/providers/core_providers.dart';
 import 'package:talktime/features/clock_engine/domain/clock_snapshot.dart';
 import 'package:talktime/features/clock_engine/services/clock_service.dart';
-import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
+import 'package:talktime/features/talking_clock/services/tts_service.dart';
 import 'package:talktime/features/watch_faces/domain/watch_face_descriptor.dart';
 
 import '../../helpers/test_storage_service.dart';
@@ -66,38 +66,39 @@ void main() {
       expect(all.map((f) => f.id).toSet(), hasLength(20));
     });
 
-    testWidgets('Cycling watch face on HomeScreen switches to Bauhaus Modern and persists', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(412, 915);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      'Cycling watch face on HomeScreen switches to Bauhaus Modern and persists',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      final TestStorageService storage = TestStorageService();
-      final RecordingTimeSpeaker speaker = RecordingTimeSpeaker();
+        final TestStorageService storage = TestStorageService();
+        final RecordingTtsService tts = RecordingTtsService();
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            storageServiceProvider.overrideWithValue(storage),
-            timeSpeakerProvider.overrideWithValue(speaker),
-          ],
-          child: const TalkTimeApp(),
-        ),
-      );
-      await tester.pump();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              storageServiceProvider.overrideWithValue(storage),
+              ttsServiceProvider.overrideWithValue(tts),
+            ],
+            child: const TalkTimeApp(),
+          ),
+        );
+        await tester.pump();
 
-      expect(find.text('Classic Dress'), findsOneWidget);
+        expect(find.text('Classic Dress'), findsOneWidget);
 
-      await tester.tap(find.text('Classic Dress'));
-      await tester.pump();
+        await tester.tap(find.text('Classic Dress'));
+        await tester.pump();
 
-      expect(find.text('Bauhaus Modern'), findsOneWidget);
-      expect(
-        storage.getString(StorageKeys.activeWatchFaceId),
-        'bauhaus_modern',
-      );
-    });
+        expect(find.text('Bauhaus Modern'), findsOneWidget);
+        expect(
+          storage.getString(StorageKeys.activeWatchFaceId),
+          'bauhaus_modern',
+        );
+      },
+    );
   });
 }

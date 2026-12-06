@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talktime/core/localization/app_language.dart';
+import 'package:talktime/features/scheduler/domain/announcement_schedule.dart';
 
 abstract class BackgroundClockService {
   Future<void> syncSchedule({
@@ -13,6 +16,9 @@ abstract class BackgroundClockService {
     required bool windowEnabled,
     required int windowStartMinutes,
     required int windowEndMinutes,
+    List<AnnouncementSchedule> schedules = const [],
+    QuietHoursConfig? quietHours,
+    DateTime? nextTriggerTime,
   });
 
   Future<void> requestUnrestrictedBattery();
@@ -33,11 +39,17 @@ class NativeBackgroundClockBridge implements BackgroundClockService {
     required bool windowEnabled,
     required int windowStartMinutes,
     required int windowEndMinutes,
+    List<AnnouncementSchedule> schedules = const [],
+    QuietHoursConfig? quietHours,
+    DateTime? nextTriggerTime,
   }) async {
     try {
       if (!enabled) {
         await _channel.invokeMethod<void>('stopBackgroundClock');
       } else {
+        final String schedulesJson = jsonEncode(
+          schedules.map((s) => s.toMap()).toList(),
+        );
         await _channel.invokeMethod<void>('startBackgroundClock', {
           'intervalMinutes': intervalMinutes,
           'languageCode': language.code,
@@ -47,6 +59,11 @@ class NativeBackgroundClockBridge implements BackgroundClockService {
           'windowEnabled': windowEnabled,
           'windowStartMinutes': windowStartMinutes,
           'windowEndMinutes': windowEndMinutes,
+          'schedulesJson': schedulesJson,
+          'quietHoursEnabled': quietHours?.enabled ?? false,
+          'quietStartMinutes': quietHours?.startMinutes ?? (22 * 60),
+          'quietEndMinutes': quietHours?.endMinutes ?? (7 * 60),
+          'nextTriggerEpochMs': nextTriggerTime?.millisecondsSinceEpoch ?? 0,
         });
       }
     } on MissingPluginException {

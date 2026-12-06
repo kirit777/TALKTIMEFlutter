@@ -11,6 +11,8 @@ import 'package:talktime/core/theme/app_spacing.dart';
 import 'package:talktime/core/widgets/accessible_action_button.dart';
 import 'package:talktime/core/widgets/accessible_card.dart';
 import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
+import 'package:talktime/features/scheduler/presentation/providers/scheduler_provider.dart';
+import 'package:talktime/features/scheduler/services/announcement_scheduler_service.dart';
 import 'package:talktime/features/talking_clock/services/background_clock_bridge.dart';
 import 'package:talktime/features/watch_faces/presentation/widgets/wallpaper_picker_sheet.dart';
 
@@ -22,6 +24,9 @@ class FeaturesHubScreen extends ConsumerWidget {
     final HomeDashboardState dashboardState = ref.watch(homeDashboardProvider);
     final HomeDashboardNotifier dashboardNotifier =
         ref.read(homeDashboardProvider.notifier);
+    final SchedulerState schedulerState = ref.watch(schedulerProvider);
+    final SchedulerNotifier schedulerNotifier =
+        ref.read(schedulerProvider.notifier);
     final ThemeSettingsState themeState = ref.watch(themeSettingsProvider);
     final DateTime now = ref.watch(liveClockProvider);
     final AppLocalizations l10n = ref.watch(l10nProvider);
@@ -30,21 +35,19 @@ class FeaturesHubScreen extends ConsumerWidget {
 
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
-    final DateTime? nextTime = dashboardState.computeNextAnnouncementTime(now);
+    final ScheduledAnnouncementMatch? nextMatch =
+        schedulerNotifier.computeNextMatch(now);
 
     final String nextAnnouncementText;
-    if (!dashboardState.talkingClockEnabled || nextTime == null) {
+    if (!dashboardState.talkingClockEnabled || nextMatch == null) {
       nextAnnouncementText = l10n.text('announcements_paused');
     } else {
       final String formattedNext = dashboardState.use24HourFormat
-          ? DateFormat('HH:mm').format(nextTime)
-          : DateFormat('h:mm a').format(nextTime);
-      nextAnnouncementText = l10n.nextAnnouncementLabel(formattedNext);
+          ? DateFormat('HH:mm').format(nextMatch.fireTime)
+          : DateFormat('h:mm a').format(nextMatch.fireTime);
+      nextAnnouncementText =
+          '${l10n.nextAnnouncementLabel(formattedNext)} (${nextMatch.schedule.name})';
     }
-
-    final String windowSummary = dashboardState.speakingWindowEnabled
-        ? ' • ${dashboardState.windowStartTimeOfDay.format(context)} – ${dashboardState.windowEndTimeOfDay.format(context)}'
-        : '';
 
     return Scaffold(
       appBar: AppBar(
@@ -141,19 +144,45 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 2. Announcement Schedule & Active Hours Range
+            // 2. Announcement Schedule & Quiet Hours
             _FeatureNavCard(
+              key: const Key('open_scheduler_card'),
               icon: Icons.record_voice_over_rounded,
               accentColor: colorScheme.primary,
               title: l10n.text('schedule_title'),
               subtitle:
-                  '${l10n.intervalLabel(dashboardState.intervalMinutes)}$windowSummary',
+                  '${schedulerState.schedules.where((s) => s.enabled).length} active profiles • ${l10n.text('quiet_hours')}',
               hapticEnabled: themeState.hapticFeedbackEnabled,
               onTap: () => context.push(AppConstants.schedulerRoute),
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 3. Watch Face Gallery (20 Faces)
+            // 3. Announcement History
+            _FeatureNavCard(
+              key: const Key('open_history_card'),
+              icon: Icons.history_rounded,
+              accentColor: colorScheme.primary,
+              title: l10n.text('announcement_history'),
+              subtitle:
+                  '${l10n.text('announcement_history_desc')} (${schedulerState.history.length})',
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () => context.push(AppConstants.announcementHistoryRoute),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 4. Voice & Speech Studio
+            _FeatureNavCard(
+              key: const Key('open_voice_studio_card'),
+              icon: Icons.spatial_audio_off_rounded,
+              accentColor: colorScheme.primary,
+              title: l10n.text('voice_studio_title'),
+              subtitle: l10n.text('voice_studio_subtitle'),
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () => context.push(AppConstants.voiceSettingsRoute),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 5. Watch Face Gallery (20 Faces)
             _FeatureNavCard(
               icon: Icons.watch_rounded,
               accentColor: colorScheme.primary,
@@ -165,7 +194,7 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 4. Clock Background Photo
+            // 6. Clock Background Photo
             _FeatureNavCard(
               icon: Icons.wallpaper_rounded,
               accentColor: colorScheme.primary,
@@ -182,7 +211,7 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 5. Birthday & Date Reminders
+            // 7. Birthday & Date Reminders
             _FeatureNavCard(
               icon: Icons.cake_rounded,
               accentColor: colorScheme.secondary,
@@ -193,7 +222,7 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 6. World Clock, Stopwatch & Timer
+            // 8. World Clock, Stopwatch & Timer
             _FeatureNavCard(
               icon: Icons.timer_rounded,
               accentColor: colorScheme.primary,
@@ -204,7 +233,7 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 7. Settings & Languages
+            // 9. Settings & Languages
             _FeatureNavCard(
               icon: Icons.settings_rounded,
               accentColor: colorScheme.primary,
@@ -222,6 +251,7 @@ class FeaturesHubScreen extends ConsumerWidget {
 
 class _FeatureNavCard extends StatelessWidget {
   const _FeatureNavCard({
+    super.key,
     required this.icon,
     required this.accentColor,
     required this.title,

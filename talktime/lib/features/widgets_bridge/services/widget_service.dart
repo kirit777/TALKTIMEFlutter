@@ -104,6 +104,10 @@ class HomeWidgetBridgeService implements WidgetService {
         'tts_locale',
         payload.ttsLocale,
       );
+      await HomeWidget.saveWidgetData<String>(
+        'widget_face_png_path',
+        payload.renderedFacePngPath,
+      );
 
       for (final String provider in _androidProviders) {
         await HomeWidget.updateWidget(
@@ -113,7 +117,6 @@ class HomeWidgetBridgeService implements WidgetService {
         );
       }
 
-      // Immediately trigger native Android TalkTimeWidgetRenderer refresh
       await _nativeChannel.invokeMethod<void>('updateWidgetsNow');
     } on MissingPluginException {
       // Safe no-op in tests.

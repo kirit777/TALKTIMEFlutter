@@ -13,11 +13,19 @@ import 'package:talktime/features/scheduler/services/announcement_scheduler_serv
 import 'package:talktime/features/watch_faces/domain/watch_face_customization.dart';
 import 'package:talktime/features/watch_faces/presentation/providers/watch_face_customization_provider.dart';
 import 'package:talktime/features/widgets_bridge/domain/widget_config.dart';
+import 'package:talktime/features/widgets_bridge/services/watch_face_snapshot_exporter.dart';
 import 'package:talktime/features/widgets_bridge/services/widget_service.dart';
+
+final watchFaceSnapshotExporterProvider =
+    Provider<WatchFaceSnapshotExporter>((ref) {
+  return const WatchFaceSnapshotExporter();
+});
 
 class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
   StorageService get _storage => ref.read(storageServiceProvider);
   WidgetService get _widgetService => ref.read(widgetServiceProvider);
+  WatchFaceSnapshotExporter get _snapshotExporter =>
+      ref.read(watchFaceSnapshotExporterProvider);
 
   @override
   WidgetConfigState build() {
@@ -118,6 +126,15 @@ class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
     final Color dialColor =
         customization.customDialColor ?? const Color(0xFF111827);
 
+    final String? renderedPngPath =
+        await _snapshotExporter.exportFaceTemplatePng(
+      face: dashboard.activeWatchFace,
+      customization: customization,
+      use24HourFormat: dashboard.use24HourFormat,
+      showDate: state.showDate,
+      darkTheme: state.darkSurface,
+    );
+
     final WidgetSyncPayload payload = WidgetSyncPayload(
       watchFaceId: dashboard.activeWatchFace.id,
       watchFaceName: dashboard.activeWatchFace.name,
@@ -135,6 +152,7 @@ class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
       speakButtonLabel: l10n.text('speak_time_now'),
       languageCode: language.code,
       ttsLocale: language.ttsLocale,
+      renderedFacePngPath: renderedPngPath ?? '',
     );
 
     await _widgetService.syncPayload(payload);

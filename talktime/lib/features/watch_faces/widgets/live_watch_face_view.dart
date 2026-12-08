@@ -14,6 +14,8 @@ class LiveWatchFaceView extends StatelessWidget {
     this.dialDiameter = 280.0,
     this.showDigitalReadoutUnderAnalog = true,
     this.isFullScreen = false,
+    this.showHands = true,
+    this.backdropOnly = false,
     this.customization = const WatchFaceCustomization(
       favoriteIds: {},
       typographyStyle: ClockTypographyStyle.modern,
@@ -25,6 +27,8 @@ class LiveWatchFaceView extends StatelessWidget {
   final double dialDiameter;
   final bool showDigitalReadoutUnderAnalog;
   final bool isFullScreen;
+  final bool showHands;
+  final bool backdropOnly;
   final WatchFaceCustomization customization;
 
   @override
@@ -36,6 +40,7 @@ class LiveWatchFaceView extends StatelessWidget {
       snapshot: snapshot,
       style: face.renderStyle,
       isFullScreen: isFullScreen,
+      backdropOnly: backdropOnly,
       customization: customization,
     );
   }
@@ -63,6 +68,7 @@ class LiveWatchFaceView extends StatelessWidget {
               textColor: colorScheme.onSurface,
               customAccentOverride: customization.customAccentColor,
               customDialOverride: customization.customDialColor,
+              showHands: showHands,
             ),
           ),
         ),

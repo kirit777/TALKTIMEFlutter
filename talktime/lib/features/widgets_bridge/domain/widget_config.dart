@@ -54,6 +54,7 @@ class WidgetSyncPayload {
     required this.speakButtonLabel,
     required this.languageCode,
     required this.ttsLocale,
+    this.renderedFacePngPath = '',
   });
 
   final String watchFaceId;
@@ -72,25 +73,5 @@ class WidgetSyncPayload {
   final String speakButtonLabel;
   final String languageCode;
   final String ttsLocale;
-
-  Map<String, Object> toStorageMap() {
-    return {
-      'active_watch_face_id': watchFaceId,
-      'active_watch_face_name': watchFaceName,
-      'is_analog_face': isAnalog,
-      'accent_color_hex': accentColorHex,
-      'dial_color_hex': dialColorHex,
-      'use_24_hour': use24HourFormat,
-      'show_date': showDate,
-      'dark_surface': darkSurface,
-      'transparent_background': transparentBackground,
-      'talking_clock_enabled': talkingClockEnabled,
-      'next_announcement_text': nextAnnouncementText,
-      'date_formatted_text': dateFormattedText,
-      'tap_speaks_immediately': tapSpeaksImmediately,
-      'speak_button_label': speakButtonLabel,
-      'language_code': languageCode,
-      'tts_locale': ttsLocale,
-    };
-  }
+  final String renderedFacePngPath;
 }

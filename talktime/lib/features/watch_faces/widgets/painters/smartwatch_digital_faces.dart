@@ -31,6 +31,7 @@ class SmartwatchDigitalFaces {
     required WatchFaceRenderStyle style,
     required bool isFullScreen,
     required WatchFaceCustomization customization,
+    bool backdropOnly = false,
   }) {
     final double size = isFullScreen ? 300.0 : 210.0;
     final Color? customAccent = customization.customAccentColor;
@@ -46,13 +47,15 @@ class SmartwatchDigitalFaces {
           backdropPainter: _CircuitTracePainter(
             color: customAccent ?? const Color(0xFF00E5FF),
           ),
-          child: _StandardHudLayout(
-            snapshot: snapshot,
-            accent: customAccent ?? const Color(0xFF00E5FF),
-            digitColor: customAccent ?? const Color(0xFF00E5FF),
-            typo: typo,
-            size: size,
-          ),
+          child: backdropOnly
+              ? const SizedBox.shrink()
+              : _StandardHudLayout(
+                  snapshot: snapshot,
+                  accent: customAccent ?? const Color(0xFF00E5FF),
+                  digitColor: customAccent ?? const Color(0xFF00E5FF),
+                  typo: typo,
+                  size: size,
+                ),
         );
 
       case WatchFaceRenderStyle.velocitySportSlash:
@@ -62,6 +65,7 @@ class SmartwatchDigitalFaces {
           accent: customAccent ?? const Color(0xFFEF4444),
           dialBg: customDial ?? const Color(0xFF0A0A0D),
           typo: typo,
+          backdropOnly: backdropOnly,
         );
 
       case WatchFaceRenderStyle.nebulaWaveFlow:
@@ -72,12 +76,14 @@ class SmartwatchDigitalFaces {
           backdropPainter: _NebulaWavePainter(
             accent: customAccent ?? const Color(0xFF6366F1),
           ),
-          child: _NebulaStackedLayout(
-            snapshot: snapshot,
-            accent: customAccent ?? const Color(0xFF818CF8),
-            typo: typo,
-            size: size,
-          ),
+          child: backdropOnly
+              ? const SizedBox.shrink()
+              : _NebulaStackedLayout(
+                  snapshot: snapshot,
+                  accent: customAccent ?? const Color(0xFF818CF8),
+                  typo: typo,
+                  size: size,
+                ),
         );
 
       case WatchFaceRenderStyle.pixelAlpineNight:
@@ -86,11 +92,13 @@ class SmartwatchDigitalFaces {
           accentColor: customAccent ?? const Color(0xFF38BDF8),
           backgroundColor: customDial ?? const Color(0xFF071324),
           backdropPainter: _AlpineNightPainter(),
-          child: _PixelAlpineLayout(
-            snapshot: snapshot,
-            accent: customAccent ?? const Color(0xFF38BDF8),
-            size: size,
-          ),
+          child: backdropOnly
+              ? const SizedBox.shrink()
+              : _PixelAlpineLayout(
+                  snapshot: snapshot,
+                  accent: customAccent ?? const Color(0xFF38BDF8),
+                  size: size,
+                ),
         );
 
       case WatchFaceRenderStyle.synthwaveNeonSkyline:
@@ -99,12 +107,14 @@ class SmartwatchDigitalFaces {
           accentColor: customAccent ?? const Color(0xFFE879F9),
           backgroundColor: customDial ?? const Color(0xFF0D041C),
           backdropPainter: _SynthwaveSkylinePainter(),
-          child: _SynthwaveLayout(
-            snapshot: snapshot,
-            accent: customAccent ?? const Color(0xFFE879F9),
-            typo: typo,
-            size: size,
-          ),
+          child: backdropOnly
+              ? const SizedBox.shrink()
+              : _SynthwaveLayout(
+                  snapshot: snapshot,
+                  accent: customAccent ?? const Color(0xFFE879F9),
+                  typo: typo,
+                  size: size,
+                ),
         );
 
       case WatchFaceRenderStyle.tacticalTelemetryGrid:
@@ -114,6 +124,7 @@ class SmartwatchDigitalFaces {
           accent: customAccent ?? const Color(0xFF22D3EE),
           dialBg: customDial ?? const Color(0xFF070B10),
           typo: typo,
+          backdropOnly: backdropOnly,
         );
 
       case WatchFaceRenderStyle.orbitalEarthHorizon:
@@ -124,12 +135,14 @@ class SmartwatchDigitalFaces {
           backdropPainter: _EarthHorizonPainter(
             glowColor: customAccent ?? const Color(0xFF0284C7),
           ),
-          child: _OrbitalLayout(
-            snapshot: snapshot,
-            accent: customAccent ?? const Color(0xFF38BDF8),
-            typo: typo,
-            size: size,
-          ),
+          child: backdropOnly
+              ? const SizedBox.shrink()
+              : _OrbitalLayout(
+                  snapshot: snapshot,
+                  accent: customAccent ?? const Color(0xFF38BDF8),
+                  typo: typo,
+                  size: size,
+                ),
         );
 
       case WatchFaceRenderStyle.mechaArmorCore:
@@ -140,14 +153,16 @@ class SmartwatchDigitalFaces {
           backdropPainter: _MechaArmorPainter(
             accent: customAccent ?? const Color(0xFF06B6D4),
           ),
-          child: _StandardHudLayout(
-            snapshot: snapshot,
-            accent: customAccent ?? const Color(0xFF22D3EE),
-            digitColor: customAccent ?? const Color(0xFF22D3EE),
-            typo: typo,
-            size: size,
-            italic: true,
-          ),
+          child: backdropOnly
+              ? const SizedBox.shrink()
+              : _StandardHudLayout(
+                  snapshot: snapshot,
+                  accent: customAccent ?? const Color(0xFF22D3EE),
+                  digitColor: customAccent ?? const Color(0xFF22D3EE),
+                  typo: typo,
+                  size: size,
+                  italic: true,
+                ),
         );
 
       case WatchFaceRenderStyle.sovereignGoldRibbon:
@@ -158,13 +173,15 @@ class SmartwatchDigitalFaces {
           backdropPainter: _GoldRibbonPainter(
             gold: customAccent ?? const Color(0xFFD4AF37),
           ),
-          child: _StandardHudLayout(
-            snapshot: snapshot,
-            accent: customAccent ?? const Color(0xFFD4AF37),
-            digitColor: customAccent ?? const Color(0xFFF3E5AB),
-            typo: ClockTypographyStyle.serif,
-            size: size,
-          ),
+          child: backdropOnly
+              ? const SizedBox.shrink()
+              : _StandardHudLayout(
+                  snapshot: snapshot,
+                  accent: customAccent ?? const Color(0xFFD4AF37),
+                  digitColor: customAccent ?? const Color(0xFFF3E5AB),
+                  typo: ClockTypographyStyle.serif,
+                  size: size,
+                ),
         );
 
       case WatchFaceRenderStyle.halftoneDotMatrix:
@@ -174,6 +191,7 @@ class SmartwatchDigitalFaces {
           size: size,
           accent: customAccent ?? Colors.white,
           dialBg: customDial ?? const Color(0xFF050507),
+          backdropOnly: backdropOnly,
         );
     }
   }
@@ -294,7 +312,6 @@ class _StandardHudLayout extends StatelessWidget {
   }
 }
 
-// 22. Velocity Sport Slash
 class _VelocitySportFace extends StatelessWidget {
   const _VelocitySportFace({
     required this.snapshot,
@@ -302,6 +319,7 @@ class _VelocitySportFace extends StatelessWidget {
     required this.accent,
     required this.dialBg,
     required this.typo,
+    this.backdropOnly = false,
   });
 
   final ClockSnapshot snapshot;
@@ -309,6 +327,7 @@ class _VelocitySportFace extends StatelessWidget {
   final Color accent;
   final Color dialBg;
   final ClockTypographyStyle typo;
+  final bool backdropOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -322,55 +341,56 @@ class _VelocitySportFace extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: dialBg,
-        border: Border.all(color: const Color(0xFF3F3F46), width: 3.5),
+        border: Border.all(color: accent, width: 3.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         fit: StackFit.expand,
         children: [
           CustomPaint(painter: _VelocitySlashPainter(accent: accent)),
-          Padding(
-            padding: EdgeInsets.all(size * 0.12),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  snapshot.weekdayText.substring(0, 3).toUpperCase(),
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: size * 0.06,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  hours,
-                  style: typo.applyTo(
-                    TextStyle(
-                      fontSize: size * 0.26,
-                      height: 0.92,
-                      fontWeight: FontWeight.w900,
-                      fontStyle: FontStyle.italic,
+          if (!backdropOnly)
+            Padding(
+              padding: EdgeInsets.all(size * 0.12),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    snapshot.weekdayText.substring(0, 3).toUpperCase(),
+                    style: TextStyle(
                       color: Colors.white,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                      fontSize: size * 0.06,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                ),
-                Text(
-                  mins,
-                  style: typo.applyTo(
-                    TextStyle(
-                      fontSize: size * 0.26,
-                      height: 0.92,
-                      fontWeight: FontWeight.w900,
-                      fontStyle: FontStyle.italic,
-                      color: accent,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                  Text(
+                    hours,
+                    style: typo.applyTo(
+                      TextStyle(
+                        fontSize: size * 0.26,
+                        height: 0.92,
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
+                        color: Colors.white,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  Text(
+                    mins,
+                    style: typo.applyTo(
+                      TextStyle(
+                        fontSize: size * 0.26,
+                        height: 0.92,
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
+                        color: accent,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -383,12 +403,12 @@ class _VelocitySlashPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Paint stripePaint = Paint()..color = accent.withValues(alpha: 0.65);
+    final Paint stripePaint = Paint()..color = accent.withValues(alpha: 0.55);
     final Path p1 = Path()
-      ..moveTo(size.width * 0.65, size.height * 0.12)
-      ..lineTo(size.width * 0.78, size.height * 0.12)
-      ..lineTo(size.width * 0.56, size.height * 0.45)
-      ..lineTo(size.width * 0.43, size.height * 0.45)
+      ..moveTo(size.width * 0.65, size.height * 0.10)
+      ..lineTo(size.width * 0.80, size.height * 0.10)
+      ..lineTo(size.width * 0.54, size.height * 0.90)
+      ..lineTo(size.width * 0.39, size.height * 0.90)
       ..close();
     canvas.drawPath(p1, stripePaint);
   }
@@ -398,7 +418,6 @@ class _VelocitySlashPainter extends CustomPainter {
       oldDelegate.accent != accent;
 }
 
-// 23. Nebula Wave Flow
 class _NebulaStackedLayout extends StatelessWidget {
   const _NebulaStackedLayout({
     required this.snapshot,
@@ -467,7 +486,6 @@ class _NebulaStackedLayout extends StatelessWidget {
   }
 }
 
-// 24. Pixel Alpine Night
 class _PixelAlpineLayout extends StatelessWidget {
   const _PixelAlpineLayout({
     required this.snapshot,
@@ -513,7 +531,6 @@ class _PixelAlpineLayout extends StatelessWidget {
   }
 }
 
-// 25. Synthwave Neon Skyline
 class _SynthwaveLayout extends StatelessWidget {
   const _SynthwaveLayout({
     required this.snapshot,
@@ -566,7 +583,6 @@ class _SynthwaveLayout extends StatelessWidget {
   }
 }
 
-// 26. Tactical Telemetry Grid
 class _TacticalGridFace extends StatelessWidget {
   const _TacticalGridFace({
     required this.snapshot,
@@ -574,6 +590,7 @@ class _TacticalGridFace extends StatelessWidget {
     required this.accent,
     required this.dialBg,
     required this.typo,
+    this.backdropOnly = false,
   });
 
   final ClockSnapshot snapshot;
@@ -581,6 +598,7 @@ class _TacticalGridFace extends StatelessWidget {
   final Color accent;
   final Color dialBg;
   final ClockTypographyStyle typo;
+  final bool backdropOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -593,46 +611,56 @@ class _TacticalGridFace extends StatelessWidget {
         color: dialBg,
         border: Border.all(color: accent, width: 3.0),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _HudBox(
-                text: snapshot.weekdayText.substring(0, 3).toUpperCase(),
-                accent: accent,
-                fontSize: size * 0.055,
-              ),
-              const SizedBox(width: 8),
-              _HudBox(
-                text: snapshot.periodLabel,
-                accent: accent,
-                fontSize: size * 0.055,
-              ),
-            ],
-          ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              snapshot.digitalMainText,
-              style: typo.applyTo(
-                TextStyle(
-                  fontSize: size * 0.22,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+      child: backdropOnly
+          ? Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: accent.withValues(alpha: 0.35),
+                  width: 1.5,
                 ),
               ),
+            )
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _HudBox(
+                      text: snapshot.weekdayText.substring(0, 3).toUpperCase(),
+                      accent: accent,
+                      fontSize: size * 0.055,
+                    ),
+                    const SizedBox(width: 8),
+                    _HudBox(
+                      text: snapshot.periodLabel,
+                      accent: accent,
+                      fontSize: size * 0.055,
+                    ),
+                  ],
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    snapshot.digitalMainText,
+                    style: typo.applyTo(
+                      TextStyle(
+                        fontSize: size * 0.22,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+                _HudBox(
+                  text: snapshot.timeZoneSummary,
+                  accent: accent,
+                  fontSize: size * 0.045,
+                ),
+              ],
             ),
-          ),
-          _HudBox(
-            text: snapshot.timeZoneSummary,
-            accent: accent,
-            fontSize: size * 0.045,
-          ),
-        ],
-      ),
     );
   }
 }
@@ -671,7 +699,6 @@ class _HudBox extends StatelessWidget {
   }
 }
 
-// 27. Orbital Earth Horizon
 class _OrbitalLayout extends StatelessWidget {
   const _OrbitalLayout({
     required this.snapshot,
@@ -717,19 +744,20 @@ class _OrbitalLayout extends StatelessWidget {
   }
 }
 
-// 30. Halftone Dot Matrix
 class _HalftoneDotFace extends StatelessWidget {
   const _HalftoneDotFace({
     required this.snapshot,
     required this.size,
     required this.accent,
     required this.dialBg,
+    this.backdropOnly = false,
   });
 
   final ClockSnapshot snapshot;
   final double size;
   final Color accent;
   final Color dialBg;
+  final bool backdropOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -744,49 +772,59 @@ class _HalftoneDotFace extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: dialBg,
-        border: Border.all(color: const Color(0xFF3F3F46), width: 3.0),
+        border: Border.all(color: const Color(0xFF52525B), width: 3.0),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CustomPaint(
-                size: Size(size * 0.34, size * 0.24),
-                painter: _HalftoneDigitsPainter(digits: hours, color: accent),
-              ),
-              SizedBox(height: size * 0.04),
-              CustomPaint(
-                size: Size(size * 0.34, size * 0.24),
-                painter: _HalftoneDigitsPainter(digits: mins, color: accent),
-              ),
-            ],
-          ),
-          SizedBox(width: size * 0.05),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                snapshot.weekdayText.substring(0, 3).toUpperCase(),
-                style: TextStyle(
-                  color: accent,
-                  fontSize: size * 0.055,
-                  fontWeight: FontWeight.w800,
+      child: backdropOnly
+          ? Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: accent.withValues(alpha: 0.25),
+                  width: 1.5,
                 ),
               ),
-              Text(
-                snapshot.periodLabel,
-                style: TextStyle(
-                  color: accent.withValues(alpha: 0.75),
-                  fontSize: size * 0.05,
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CustomPaint(
+                      size: Size(size * 0.34, size * 0.24),
+                      painter: _HalftoneDigitsPainter(digits: hours, color: accent),
+                    ),
+                    SizedBox(height: size * 0.04),
+                    CustomPaint(
+                      size: Size(size * 0.34, size * 0.24),
+                      painter: _HalftoneDigitsPainter(digits: mins, color: accent),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-        ],
-      ),
+                SizedBox(width: size * 0.05),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      snapshot.weekdayText.substring(0, 3).toUpperCase(),
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: size * 0.055,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      snapshot.periodLabel,
+                      style: TextStyle(
+                        color: accent.withValues(alpha: 0.75),
+                        fontSize: size * 0.05,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
     );
   }
 }
@@ -832,8 +870,6 @@ class _HalftoneDigitsPainter extends CustomPainter {
       oldDelegate.digits != digits || oldDelegate.color != color;
 }
 
-// ==================== BACKDROP PAINTERS ====================
-
 class _CircuitTracePainter extends CustomPainter {
   const _CircuitTracePainter({required this.color});
   final Color color;
@@ -841,8 +877,8 @@ class _CircuitTracePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final Paint p = Paint()
-      ..color = color.withValues(alpha: 0.28)
-      ..strokeWidth = 1.6
+      ..color = color.withValues(alpha: 0.35)
+      ..strokeWidth = 2.0
       ..style = PaintingStyle.stroke;
     canvas.drawArc(
       Rect.fromCircle(center: Offset(size.width / 2, size.height / 2), radius: size.width * 0.44),
@@ -878,9 +914,9 @@ class _NebulaWavePainter extends CustomPainter {
     canvas.drawPath(
       wave,
       Paint()
-        ..color = accent.withValues(alpha: 0.45)
+        ..color = accent.withValues(alpha: 0.52)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 12
+        ..strokeWidth = 14
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
     );
   }
@@ -893,13 +929,11 @@ class _NebulaWavePainter extends CustomPainter {
 class _AlpineNightPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    // Full moon
     canvas.drawCircle(
       Offset(size.width * 0.76, size.height * 0.56),
-      size.width * 0.055,
+      size.width * 0.06,
       Paint()..color = const Color(0xFFFDE68A),
     );
-    // Snow peaks
     final Path peaks = Path()
       ..moveTo(0, size.height)
       ..lineTo(0, size.height * 0.72)
@@ -919,7 +953,7 @@ class _AlpineNightPainter extends CustomPainter {
 class _SynthwaveSkylinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final Paint bldg = Paint()..color = const Color(0xFF311042);
+    final Paint bldg = Paint()..color = const Color(0xFF4A1563);
     final List<double> heights = [0.22, 0.30, 0.18, 0.34, 0.25, 0.29, 0.20];
     final double w = size.width / heights.length;
     for (int i = 0; i < heights.length; i++) {
@@ -947,7 +981,7 @@ class _EarthHorizonPainter extends CustomPainter {
       planetCenter,
       planetR,
       Paint()
-        ..color = glowColor.withValues(alpha: 0.5)
+        ..color = glowColor.withValues(alpha: 0.55)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
     );
     canvas.drawCircle(planetCenter, planetR * 0.96, Paint()..color = const Color(0xFF0C4A6E));
@@ -965,9 +999,9 @@ class _MechaArmorPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final Paint plate = Paint()
-      ..color = accent.withValues(alpha: 0.24)
+      ..color = accent.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5;
+      ..strokeWidth = 3.0;
     canvas.drawRect(
       Rect.fromCenter(
         center: Offset(size.width / 2, size.height / 2),
@@ -995,9 +1029,9 @@ class _GoldRibbonPainter extends CustomPainter {
     canvas.drawPath(
       ribbon,
       Paint()
-        ..color = gold.withValues(alpha: 0.45)
+        ..color = gold.withValues(alpha: 0.52)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 6.0,
+        ..strokeWidth = 7.0,
     );
   }
 

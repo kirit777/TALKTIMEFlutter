@@ -48,37 +48,38 @@ class SmartwatchAnalogPainter {
     required WatchFaceRenderStyle style,
     Color? customAccent,
     Color? customDial,
+    bool showHands = true,
   }) {
     switch (style) {
       case WatchFaceRenderStyle.obsidianGoldChrono:
-        _paintObsidianGoldChrono(canvas, center, radius, snapshot, customAccent, customDial);
+        _paintObsidianGoldChrono(canvas, center, radius, snapshot, customAccent, customDial, showHands);
         break;
       case WatchFaceRenderStyle.crimsonTelemetrySport:
-        _paintCrimsonTelemetrySport(canvas, center, radius, snapshot, customAccent, customDial);
+        _paintCrimsonTelemetrySport(canvas, center, radius, snapshot, customAccent, customDial, showHands);
         break;
       case WatchFaceRenderStyle.sakuraMidnightBlossom:
-        _paintSakuraMidnightBlossom(canvas, center, radius, snapshot, customAccent, customDial);
+        _paintSakuraMidnightBlossom(canvas, center, radius, snapshot, customAccent, customDial, showHands);
         break;
       case WatchFaceRenderStyle.steampunkTourbillon:
-        _paintSteampunkTourbillon(canvas, center, radius, snapshot, customAccent, customDial);
+        _paintSteampunkTourbillon(canvas, center, radius, snapshot, customAccent, customDial, showHands);
         break;
       case WatchFaceRenderStyle.cobaltSunburstMinimal:
-        _paintCobaltSunburstMinimal(canvas, center, radius, snapshot, customAccent, customDial);
+        _paintCobaltSunburstMinimal(canvas, center, radius, snapshot, customAccent, customDial, showHands);
         break;
       case WatchFaceRenderStyle.lunarEclipseStarfield:
-        _paintLunarEclipseStarfield(canvas, center, radius, snapshot, customAccent, customDial);
+        _paintLunarEclipseStarfield(canvas, center, radius, snapshot, customAccent, customDial, showHands);
         break;
       case WatchFaceRenderStyle.sunsetPeakSilhouette:
-        _paintSunsetPeakSilhouette(canvas, center, radius, snapshot, customAccent, customDial);
+        _paintSunsetPeakSilhouette(canvas, center, radius, snapshot, customAccent, customDial, showHands);
         break;
       case WatchFaceRenderStyle.ivoryHeritageClassic:
-        _paintIvoryHeritageClassic(canvas, center, radius, snapshot, customAccent, customDial);
+        _paintIvoryHeritageClassic(canvas, center, radius, snapshot, customAccent, customDial, showHands);
         break;
       case WatchFaceRenderStyle.prismNeonHalo:
-        _paintPrismNeonHalo(canvas, center, radius, snapshot, customAccent, customDial);
+        _paintPrismNeonHalo(canvas, center, radius, snapshot, customAccent, customDial, showHands);
         break;
       case WatchFaceRenderStyle.carbonFiberRacing:
-        _paintCarbonFiberRacing(canvas, center, radius, snapshot, customAccent, customDial);
+        _paintCarbonFiberRacing(canvas, center, radius, snapshot, customAccent, customDial, showHands);
         break;
       default:
         break;
@@ -111,7 +112,6 @@ class SmartwatchAnalogPainter {
     );
   }
 
-  // 11. Obsidian Gold Chrono
   static void _paintObsidianGoldChrono(
     Canvas canvas,
     Offset center,
@@ -119,12 +119,12 @@ class SmartwatchAnalogPainter {
     ClockSnapshot snapshot,
     Color? customAccent,
     Color? customDial,
+    bool showHands,
   ) {
     final Color gold = customAccent ?? const Color(0xFFD4AF37);
     final Color fill = customDial ?? const Color(0xFF0A0A0C);
     _drawDialBase(canvas, center, radius, fill: fill, bezel: gold, bezelWidth: 4.0);
 
-    // 3 gold-rimmed chronograph sub-dials
     final double subR = radius * 0.19;
     final List<Offset> subs = [
       Offset(center.dx - radius * 0.36, center.dy),
@@ -157,19 +157,20 @@ class SmartwatchAnalogPainter {
       fontSize: radius * 0.13,
       color: gold,
     );
-    _drawHands(
-      canvas: canvas,
-      center: center,
-      radius: radius,
-      snapshot: snapshot,
-      hourColor: const Color(0xFFFDE68A),
-      minuteColor: gold,
-      secondColor: Colors.white,
-      centerCap: gold,
-    );
+    if (showHands) {
+      _drawHands(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        hourColor: const Color(0xFFFDE68A),
+        minuteColor: gold,
+        secondColor: Colors.white,
+        centerCap: gold,
+      );
+    }
   }
 
-  // 12. Crimson Telemetry Sport
   static void _paintCrimsonTelemetrySport(
     Canvas canvas,
     Offset center,
@@ -177,6 +178,7 @@ class SmartwatchAnalogPainter {
     ClockSnapshot snapshot,
     Color? customAccent,
     Color? customDial,
+    bool showHands,
   ) {
     final Color crimson = customAccent ?? const Color(0xFFDC2626);
     final Color fill = customDial ?? const Color(0xFF111317);
@@ -205,19 +207,20 @@ class SmartwatchAnalogPainter {
       fontSize: radius * 0.14,
       color: Colors.white,
     );
-    _drawHands(
-      canvas: canvas,
-      center: center,
-      radius: radius,
-      snapshot: snapshot,
-      hourColor: Colors.white,
-      minuteColor: Colors.white,
-      secondColor: crimson,
-      centerCap: crimson,
-    );
+    if (showHands) {
+      _drawHands(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        hourColor: Colors.white,
+        minuteColor: Colors.white,
+        secondColor: crimson,
+        centerCap: crimson,
+      );
+    }
   }
 
-  // 13. Sakura Midnight Blossom
   static void _paintSakuraMidnightBlossom(
     Canvas canvas,
     Offset center,
@@ -225,12 +228,12 @@ class SmartwatchAnalogPainter {
     ClockSnapshot snapshot,
     Color? customAccent,
     Color? customDial,
+    bool showHands,
   ) {
     final Color gold = customAccent ?? const Color(0xFFEAB308);
     final Color fill = customDial ?? const Color(0xFF09070C);
     _drawDialBase(canvas, center, radius, fill: fill, bezel: gold, bezelWidth: 3.2);
 
-    // Painted cherry blossom flowers around top-right and bottom-left
     final List<Offset> blossoms = [
       Offset(center.dx + radius * 0.25, center.dy - radius * 0.45),
       Offset(center.dx + radius * 0.48, center.dy - radius * 0.15),
@@ -241,7 +244,6 @@ class SmartwatchAnalogPainter {
       _drawSakuraFlower(canvas, b, radius * 0.13);
     }
 
-    // Gold baton hour markers
     for (int i = 0; i < 12; i++) {
       final double a = (i / 12.0) * 2.0 * math.pi - math.pi / 2.0;
       canvas.drawLine(
@@ -254,16 +256,18 @@ class SmartwatchAnalogPainter {
       );
     }
 
-    _drawHands(
-      canvas: canvas,
-      center: center,
-      radius: radius,
-      snapshot: snapshot,
-      hourColor: const Color(0xFFFDE68A),
-      minuteColor: gold,
-      secondColor: const Color(0xFFF472B6),
-      centerCap: gold,
-    );
+    if (showHands) {
+      _drawHands(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        hourColor: const Color(0xFFFDE68A),
+        minuteColor: gold,
+        secondColor: const Color(0xFFF472B6),
+        centerCap: gold,
+      );
+    }
   }
 
   static void _drawSakuraFlower(Canvas canvas, Offset c, double petalR) {
@@ -279,7 +283,6 @@ class SmartwatchAnalogPainter {
     canvas.drawCircle(c, petalR * 0.24, Paint()..color = const Color(0xFFBE185D));
   }
 
-  // 14. Steampunk Tourbillon
   static void _paintSteampunkTourbillon(
     Canvas canvas,
     Offset center,
@@ -287,12 +290,12 @@ class SmartwatchAnalogPainter {
     ClockSnapshot snapshot,
     Color? customAccent,
     Color? customDial,
+    bool showHands,
   ) {
     final Color bronze = customAccent ?? const Color(0xFFD97706);
     final Color fill = customDial ?? const Color(0xFF0C0A09);
     _drawDialBase(canvas, center, radius, fill: fill, bezel: bronze, bezelWidth: 4.5);
 
-    // Outer dark Roman chapter ring
     canvas.drawCircle(
       center,
       radius * 0.62,
@@ -302,7 +305,6 @@ class SmartwatchAnalogPainter {
         ..strokeWidth = 2.0,
     );
 
-    // Interlocking mechanical gears in center skeleton aperture
     final Paint gearStroke = Paint()
       ..color = const Color(0xFFFBBF24).withValues(alpha: 0.55)
       ..style = PaintingStyle.stroke
@@ -319,16 +321,18 @@ class SmartwatchAnalogPainter {
       fontSize: radius * 0.125,
       color: const Color(0xFFFDE68A),
     );
-    _drawHands(
-      canvas: canvas,
-      center: center,
-      radius: radius,
-      snapshot: snapshot,
-      hourColor: const Color(0xFFFBBF24),
-      minuteColor: Colors.white,
-      secondColor: const Color(0xFFEF4444),
-      centerCap: bronze,
-    );
+    if (showHands) {
+      _drawHands(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        hourColor: const Color(0xFFFBBF24),
+        minuteColor: Colors.white,
+        secondColor: const Color(0xFFEF4444),
+        centerCap: bronze,
+      );
+    }
   }
 
   static void _drawCog(Canvas canvas, Offset c, double r, int teeth, Paint paint) {
@@ -344,7 +348,6 @@ class SmartwatchAnalogPainter {
     }
   }
 
-  // 15. Cobalt Sunburst Minimal
   static void _paintCobaltSunburstMinimal(
     Canvas canvas,
     Offset center,
@@ -352,6 +355,7 @@ class SmartwatchAnalogPainter {
     ClockSnapshot snapshot,
     Color? customAccent,
     Color? customDial,
+    bool showHands,
   ) {
     final Color cyan = customAccent ?? const Color(0xFF38BDF8);
     final Color baseBlue = customDial ?? const Color(0xFF0A2558);
@@ -389,19 +393,20 @@ class SmartwatchAnalogPainter {
       );
     }
 
-    _drawHands(
-      canvas: canvas,
-      center: center,
-      radius: radius,
-      snapshot: snapshot,
-      hourColor: Colors.white,
-      minuteColor: Colors.white,
-      secondColor: cyan,
-      centerCap: cyan,
-    );
+    if (showHands) {
+      _drawHands(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        hourColor: Colors.white,
+        minuteColor: Colors.white,
+        secondColor: cyan,
+        centerCap: cyan,
+      );
+    }
   }
 
-  // 16. Lunar Eclipse Starfield
   static void _paintLunarEclipseStarfield(
     Canvas canvas,
     Offset center,
@@ -409,12 +414,12 @@ class SmartwatchAnalogPainter {
     ClockSnapshot snapshot,
     Color? customAccent,
     Color? customDial,
+    bool showHands,
   ) {
     final Color silver = customAccent ?? const Color(0xFFE2E8F0);
     final Color night = customDial ?? const Color(0xFF070B19);
     _drawDialBase(canvas, center, radius, fill: night, bezel: const Color(0xFF475569), bezelWidth: 3.5);
 
-    // Stars
     final Paint starPaint = Paint()..color = Colors.white.withValues(alpha: 0.75);
     const List<Offset> starOffsets = [
       Offset(-0.4, -0.3),
@@ -431,7 +436,6 @@ class SmartwatchAnalogPainter {
       );
     }
 
-    // Full Moon at 6 o'clock position
     final Offset moonCenter = Offset(center.dx, center.dy + radius * 0.34);
     final double moonR = radius * 0.22;
     canvas.drawCircle(moonCenter, moonR, Paint()..color = const Color(0xFFCBD5E1));
@@ -454,19 +458,20 @@ class SmartwatchAnalogPainter {
       fontSize: radius * 0.125,
       color: silver,
     );
-    _drawHands(
-      canvas: canvas,
-      center: center,
-      radius: radius,
-      snapshot: snapshot,
-      hourColor: const Color(0xFFFDE68A),
-      minuteColor: Colors.white,
-      secondColor: silver,
-      centerCap: const Color(0xFFFDE68A),
-    );
+    if (showHands) {
+      _drawHands(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        hourColor: const Color(0xFFFDE68A),
+        minuteColor: Colors.white,
+        secondColor: silver,
+        centerCap: const Color(0xFFFDE68A),
+      );
+    }
   }
 
-  // 17. Sunset Peak Silhouette
   static void _paintSunsetPeakSilhouette(
     Canvas canvas,
     Offset center,
@@ -474,12 +479,12 @@ class SmartwatchAnalogPainter {
     ClockSnapshot snapshot,
     Color? customAccent,
     Color? customDial,
+    bool showHands,
   ) {
     final Color gold = customAccent ?? const Color(0xFFFBBF24);
     canvas.save();
     canvas.clipPath(Path()..addOval(Rect.fromCircle(center: center, radius: radius)));
 
-    // Warm sunset gradient sky
     canvas.drawRect(
       Rect.fromCircle(center: center, radius: radius),
       Paint()
@@ -494,14 +499,12 @@ class SmartwatchAnalogPainter {
         ).createShader(Rect.fromCircle(center: center, radius: radius)),
     );
 
-    // Sun disc
     canvas.drawCircle(
       Offset(center.dx, center.dy - radius * 0.08),
       radius * 0.22,
       Paint()..color = const Color(0xFFFEF08A),
     );
 
-    // Mountain silhouette polygon
     final Path mountains = Path()
       ..moveTo(center.dx - radius, center.dy + radius)
       ..lineTo(center.dx - radius, center.dy + radius * 0.25)
@@ -531,19 +534,20 @@ class SmartwatchAnalogPainter {
       fontSize: radius * 0.17,
       color: Colors.white,
     );
-    _drawHands(
-      canvas: canvas,
-      center: center,
-      radius: radius,
-      snapshot: snapshot,
-      hourColor: gold,
-      minuteColor: Colors.white,
-      secondColor: const Color(0xFFF97316),
-      centerCap: gold,
-    );
+    if (showHands) {
+      _drawHands(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        hourColor: gold,
+        minuteColor: Colors.white,
+        secondColor: const Color(0xFFF97316),
+        centerCap: gold,
+      );
+    }
   }
 
-  // 18. Ivory Heritage Classic
   static void _paintIvoryHeritageClassic(
     Canvas canvas,
     Offset center,
@@ -551,9 +555,10 @@ class SmartwatchAnalogPainter {
     ClockSnapshot snapshot,
     Color? customAccent,
     Color? customDial,
+    bool showHands,
   ) {
     final Color cream = customDial ?? const Color(0xFFF3EBDD);
-    final Color ink = const Color(0xFF18181B);
+    const Color ink = Color(0xFF18181B);
     final Color accent = customAccent ?? const Color(0xFFB45309);
     _drawDialBase(canvas, center, radius, fill: cream, bezel: const Color(0xFF27272A), bezelWidth: 4.0);
 
@@ -565,19 +570,20 @@ class SmartwatchAnalogPainter {
       fontSize: radius * 0.15,
       color: ink,
     );
-    _drawHands(
-      canvas: canvas,
-      center: center,
-      radius: radius,
-      snapshot: snapshot,
-      hourColor: ink,
-      minuteColor: ink,
-      secondColor: accent,
-      centerCap: ink,
-    );
+    if (showHands) {
+      _drawHands(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        hourColor: ink,
+        minuteColor: ink,
+        secondColor: accent,
+        centerCap: ink,
+      );
+    }
   }
 
-  // 19. Prism Neon Halo
   static void _paintPrismNeonHalo(
     Canvas canvas,
     Offset center,
@@ -585,11 +591,11 @@ class SmartwatchAnalogPainter {
     ClockSnapshot snapshot,
     Color? customAccent,
     Color? customDial,
+    bool showHands,
   ) {
     final Color fill = customDial ?? const Color(0xFF06060A);
     canvas.drawCircle(center, radius, Paint()..color = fill);
 
-    // Sweeping magenta-to-cyan neon ring
     canvas.drawCircle(
       center,
       radius - 4,
@@ -614,19 +620,20 @@ class SmartwatchAnalogPainter {
       fontSize: radius * 0.18,
       color: Colors.white,
     );
-    _drawHands(
-      canvas: canvas,
-      center: center,
-      radius: radius,
-      snapshot: snapshot,
-      hourColor: Colors.white,
-      minuteColor: Colors.white,
-      secondColor: customAccent ?? const Color(0xFFEC4899),
-      centerCap: Colors.white,
-    );
+    if (showHands) {
+      _drawHands(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        hourColor: Colors.white,
+        minuteColor: Colors.white,
+        secondColor: customAccent ?? const Color(0xFFEC4899),
+        centerCap: Colors.white,
+      );
+    }
   }
 
-  // 20. Carbon Fiber Racing
   static void _paintCarbonFiberRacing(
     Canvas canvas,
     Offset center,
@@ -634,12 +641,12 @@ class SmartwatchAnalogPainter {
     ClockSnapshot snapshot,
     Color? customAccent,
     Color? customDial,
+    bool showHands,
   ) {
     final Color redRing = customAccent ?? const Color(0xFFEF4444);
     final Color carbonBase = customDial ?? const Color(0xFF171717);
     _drawDialBase(canvas, center, radius, fill: carbonBase, bezel: const Color(0xFF52525B), bezelWidth: 5.5);
 
-    // Carbon weave cross-hatch lines clipped inside dial
     canvas.save();
     canvas.clipPath(Path()..addOval(Rect.fromCircle(center: center, radius: radius - 6)));
     final Paint weavePaint = Paint()
@@ -654,7 +661,6 @@ class SmartwatchAnalogPainter {
     }
     canvas.restore();
 
-    // Inner crimson racing ring
     canvas.drawCircle(
       center,
       radius * 0.84,
@@ -672,16 +678,18 @@ class SmartwatchAnalogPainter {
       fontSize: radius * 0.19,
       color: Colors.white,
     );
-    _drawHands(
-      canvas: canvas,
-      center: center,
-      radius: radius,
-      snapshot: snapshot,
-      hourColor: Colors.white,
-      minuteColor: Colors.white,
-      secondColor: redRing,
-      centerCap: redRing,
-    );
+    if (showHands) {
+      _drawHands(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        hourColor: Colors.white,
+        minuteColor: Colors.white,
+        secondColor: redRing,
+        centerCap: redRing,
+      );
+    }
   }
 
   static void _drawRadialLabels({

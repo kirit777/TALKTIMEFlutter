@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -17,8 +18,10 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -79,6 +82,8 @@ object TalkTimeWidgetRenderer {
                 options = manager.getAppWidgetOptions(id)
             )
         }
+
+        WidgetMinuteTickReceiver.scheduleNextMinuteTick(context)
     }
 
     fun updateWidget(
@@ -100,6 +105,7 @@ object TalkTimeWidgetRenderer {
         val darkSurface = prefs.getBoolean("dark_surface", true)
         val transparentBg = prefs.getBoolean("transparent_background", true)
         val speakLabel = prefs.getString("speak_button_label", "Speak Time Now") ?: "Speak Time Now"
+        val exportedPngPath = prefs.getString("widget_face_png_path", "") ?: ""
 
         val density = context.resources.displayMetrics.density
         val defaultWidthDp = when (size) {
@@ -118,7 +124,6 @@ object TalkTimeWidgetRenderer {
         val minHeightDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, defaultHeightDp)
             ?.takeIf { it > 0 } ?: defaultHeightDp
 
-        // Reserve space for the Speak button in Medium (right) and Large (bottom)
         val effectiveWidthDp = if (size == WidgetSize.MEDIUM) (minWidthDp - 92).coerceAtLeast(110) else minWidthDp
         val effectiveHeightDp = if (size == WidgetSize.LARGE) (minHeightDp - 74).coerceAtLeast(140) else minHeightDp
 
@@ -140,31 +145,65 @@ object TalkTimeWidgetRenderer {
         }
         views.setInt(R.id.widget_root_container, "setBackgroundResource", bgRes)
 
-        val faceBitmap = if (isAnalog) {
+        val exportedTemplate: Bitmap? = loadExportedTemplateBitmap(exportedPngPath)
+        val formattedDate = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(Calendar.getInstance().time)
+
+        if (isAnalog) {
+            // Analog Face: use exact Flutter-rendered dial PNG + live moving hands
+            views.setViewVisibility(R.id.widget_digital_overlay, View.GONE)
             val dialPx = min(targetW, targetH)
-            renderAnalogWatchFaceBitmap(
+            val dialBitmap = renderAnalogWithLiveHands(
                 sizePx = dialPx,
                 faceId = faceId,
-                palette = palette
+                palette = palette,
+                flutterDialTemplate = exportedTemplate
             )
+            views.setImageViewBitmap(R.id.widget_face_bitmap, dialBitmap)
+
+            if (size == WidgetSize.LARGE) {
+                views.setTextViewText(R.id.widget_date_text, formattedDate)
+                views.setViewVisibility(R.id.widget_date_text, if (showDate) View.VISIBLE else View.GONE)
+                views.setTextViewText(R.id.widget_speak_btn, speakLabel)
+            }
         } else {
-            renderDigitalWatchFaceBitmap(
+            // Digital Face: exact Flutter-rendered digital face card + live OS TextClock overlay
+            views.setViewVisibility(R.id.widget_digital_overlay, View.VISIBLE)
+            val cardBitmap = exportedTemplate ?: renderDigitalBackdropFallback(
                 widthPx = targetW,
                 heightPx = targetH,
                 faceId = faceId,
-                faceName = faceName,
-                use24Hour = use24Hour,
-                showDate = showDate && size != WidgetSize.LARGE,
                 palette = palette
             )
-        }
-        views.setImageViewBitmap(R.id.widget_face_bitmap, faceBitmap)
+            views.setImageViewBitmap(R.id.widget_face_bitmap, cardBitmap)
 
-        if (size == WidgetSize.LARGE) {
-            val formattedDate = SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(Calendar.getInstance().time)
+            val clockPattern = when {
+                use24Hour -> "HH:mm"
+                size == WidgetSize.SMALL -> "h:mm"
+                else -> "h:mm a"
+            }
+            views.setCharSequence(R.id.widget_text_clock, "setFormat12Hour", clockPattern)
+            views.setCharSequence(R.id.widget_text_clock, "setFormat24Hour", clockPattern)
+            views.setTextColor(R.id.widget_text_clock, palette.primaryText)
+
+            val clockSp = when (size) {
+                WidgetSize.SMALL -> (min(effectiveWidthDp, effectiveHeightDp) * 0.21f).coerceIn(22f, 40f)
+                WidgetSize.MEDIUM -> (min(effectiveWidthDp, effectiveHeightDp) * 0.22f).coerceIn(24f, 42f)
+                WidgetSize.LARGE -> (min(effectiveWidthDp, effectiveHeightDp) * 0.20f).coerceIn(32f, 54f)
+            }
+            views.setTextViewTextSize(R.id.widget_text_clock, TypedValue.COMPLEX_UNIT_SP, clockSp)
+
+            if (size != WidgetSize.SMALL) {
+                views.setTextViewText(R.id.widget_face_title, faceName)
+                views.setTextColor(R.id.widget_face_title, palette.secondaryText)
+            }
+
             views.setTextViewText(R.id.widget_date_text, formattedDate)
+            views.setTextColor(R.id.widget_date_text, palette.secondaryText)
             views.setViewVisibility(R.id.widget_date_text, if (showDate) View.VISIBLE else View.GONE)
-            views.setTextViewText(R.id.widget_speak_btn, speakLabel)
+
+            if (size == WidgetSize.LARGE) {
+                views.setTextViewText(R.id.widget_speak_btn, speakLabel)
+            }
         }
 
         // Direct background speech intent (speaks time WITHOUT opening the app)
@@ -204,6 +243,20 @@ object TalkTimeWidgetRenderer {
         }
 
         appWidgetManager.updateAppWidget(appWidgetId, views)
+    }
+
+    private fun loadExportedTemplateBitmap(path: String): Bitmap? {
+        if (path.isEmpty()) return null
+        return try {
+            val file = File(path)
+            if (file.exists() && file.length() > 0L) {
+                BitmapFactory.decodeFile(file.absolutePath)
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private data class FacePalette(
@@ -270,8 +323,8 @@ object TalkTimeWidgetRenderer {
                 secondaryText = Color.parseColor("#F472B6"),
                 bezel = Color.parseColor("#EAB308")
             )
-            "ivory_heritage_classic", "classic_dress", "bauhaus_modern", "swiss_typographic" -> FacePalette(
-                accent = Color.parseColor("#1D4ED8"),
+            "ivory_heritage_classic" -> FacePalette(
+                accent = Color.parseColor("#B45309"),
                 dialStart = Color.parseColor("#FAF6EE"),
                 dialEnd = Color.parseColor("#E8DEC8"),
                 primaryText = Color.parseColor("#18181B"),
@@ -309,10 +362,11 @@ object TalkTimeWidgetRenderer {
         }
     }
 
-    private fun renderAnalogWatchFaceBitmap(
+    private fun renderAnalogWithLiveHands(
         sizePx: Int,
         faceId: String,
-        palette: FacePalette
+        palette: FacePalette,
+        flutterDialTemplate: Bitmap?
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -320,95 +374,36 @@ object TalkTimeWidgetRenderer {
         val cy = sizePx / 2f
         val radius = sizePx / 2f - 6f
 
-        // Radial dial gradient
-        val dialPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
+        if (flutterDialTemplate != null) {
+            val destRect = RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
+            canvas.drawBitmap(
+                flutterDialTemplate,
+                null,
+                destRect,
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            )
+        } else {
+            val dialPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    cx,
+                    cy,
+                    radius,
+                    intArrayOf(palette.dialStart, palette.dialEnd),
+                    floatArrayOf(0.15f, 1.0f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawCircle(cx, cy, radius, dialPaint)
+            canvas.drawCircle(
                 cx,
                 cy,
                 radius,
-                intArrayOf(palette.dialStart, palette.dialEnd),
-                floatArrayOf(0.15f, 1.0f),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawCircle(cx, cy, radius, dialPaint)
-
-        // Outer metallic bezel & inner chapter ring
-        canvas.drawCircle(
-            cx,
-            cy,
-            radius,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = palette.bezel
-                style = Paint.Style.STROKE
-                strokeWidth = sizePx * 0.028f
-            }
-        )
-        canvas.drawCircle(
-            cx,
-            cy,
-            radius * 0.87f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = palette.accent
-                alpha = 95
-                style = Paint.Style.STROKE
-                strokeWidth = 1.6f
-            }
-        )
-
-        // Chronograph sub-dials or skeleton gears
-        if (faceId.contains("chrono") || faceId.contains("tachymeter") || faceId.contains("tourbillon") || faceId.contains("skeleton")) {
-            val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = palette.accent
-                alpha = 150
-                style = Paint.Style.STROKE
-                strokeWidth = 2.2f
-            }
-            val subR = radius * 0.19f
-            canvas.drawCircle(cx - radius * 0.36f, cy, subR, subPaint)
-            canvas.drawCircle(cx + radius * 0.36f, cy, subR, subPaint)
-            canvas.drawCircle(cx, cy + radius * 0.36f, subR, subPaint)
-        }
-
-        // 60 minute ticks + numerals
-        val useRomans = faceId.contains("roman") ||
-            faceId.contains("gold") ||
-            faceId.contains("tourbillon") ||
-            faceId.contains("lunar")
-        val romanLabels = arrayOf("XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI")
-        val arabicLabels = arrayOf("12", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11")
-        val labels = if (useRomans) romanLabels else arabicLabels
-
-        for (i in 0 until 60) {
-            val a = (i / 60.0) * 2.0 * Math.PI - Math.PI / 2.0
-            val isHour = i % 5 == 0
-            val r1 = radius * (if (isHour) 0.80f else 0.84f)
-            val r2 = radius * 0.90f
-            canvas.drawLine(
-                cx + cos(a).toFloat() * r1,
-                cy + sin(a).toFloat() * r1,
-                cx + cos(a).toFloat() * r2,
-                cy + sin(a).toFloat() * r2,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = if (isHour) palette.accent else palette.primaryText
-                    alpha = if (isHour) 255 else 110
-                    strokeWidth = if (isHour) sizePx * 0.014f else sizePx * 0.006f
-                    strokeCap = Paint.Cap.ROUND
+                    color = palette.bezel
+                    style = Paint.Style.STROKE
+                    strokeWidth = sizePx * 0.028f
                 }
             )
-        }
-
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = palette.primaryText
-            textSize = radius * 0.165f
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        for (h in 0 until 12) {
-            val a = (h / 12.0) * 2.0 * Math.PI - Math.PI / 2.0
-            val tx = cx + cos(a).toFloat() * radius * 0.67f
-            val ty = cy + sin(a).toFloat() * radius * 0.67f + (textPaint.textSize * 0.35f)
-            canvas.drawText(labels[h], tx, ty, textPaint)
         }
 
         val cal = Calendar.getInstance()
@@ -417,33 +412,46 @@ object TalkTimeWidgetRenderer {
         val hourAngle = ((hour + minute / 60.0) / 12.0) * 2.0 * Math.PI - Math.PI / 2.0
         val minAngle = (minute / 60.0) * 2.0 * Math.PI - Math.PI / 2.0
 
-        // Tapered Hour Hand
-        drawTaperedHand(
-            canvas = canvas,
-            cx = cx,
-            cy = cy,
-            angle = hourAngle,
-            length = radius * 0.52f,
-            tail = radius * 0.12f,
-            baseWidth = sizePx * 0.042f,
-            color = palette.primaryText
-        )
+        val isNordicRegulator = faceId == "nordic_regulator"
+        if (isNordicRegulator) {
+            val hourCenterY = cy - radius * 0.36f
+            val hourSubR = radius * 0.25f
+            drawTaperedHand(
+                canvas = canvas,
+                cx = cx,
+                cy = hourCenterY,
+                angle = hourAngle,
+                length = hourSubR * 0.78f,
+                tail = hourSubR * 0.15f,
+                baseWidth = sizePx * 0.028f,
+                color = palette.primaryText
+            )
+        } else {
+            drawTaperedHand(
+                canvas = canvas,
+                cx = cx,
+                cy = cy,
+                angle = hourAngle,
+                length = radius * 0.50f,
+                tail = radius * 0.12f,
+                baseWidth = sizePx * 0.042f,
+                color = palette.primaryText
+            )
+        }
 
-        // Tapered Minute Hand
         drawTaperedHand(
             canvas = canvas,
             cx = cx,
             cy = cy,
             angle = minAngle,
-            length = radius * 0.76f,
-            tail = radius * 0.16f,
+            length = radius * 0.74f,
+            tail = radius * 0.15f,
             baseWidth = sizePx * 0.030f,
             color = palette.accent
         )
 
-        // Center Cap
-        canvas.drawCircle(cx, cy, sizePx * 0.042f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.accent })
-        canvas.drawCircle(cx, cy, sizePx * 0.018f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.dialEnd })
+        canvas.drawCircle(cx, cy, sizePx * 0.040f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.accent })
+        canvas.drawCircle(cx, cy, sizePx * 0.016f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.dialEnd })
         return bitmap
     }
 
@@ -479,13 +487,10 @@ object TalkTimeWidgetRenderer {
         )
     }
 
-    private fun renderDigitalWatchFaceBitmap(
+    private fun renderDigitalBackdropFallback(
         widthPx: Int,
         heightPx: Int,
         faceId: String,
-        faceName: String,
-        use24Hour: Boolean,
-        showDate: Boolean,
         palette: FacePalette
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
@@ -493,7 +498,6 @@ object TalkTimeWidgetRenderer {
         val rect = RectF(6f, 6f, widthPx - 6f, heightPx - 6f)
         val cornerRadius = min(widthPx, heightPx) * 0.18f
 
-        // Card gradient styled specifically to the selected digital face
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f,
@@ -506,8 +510,6 @@ object TalkTimeWidgetRenderer {
             )
         }
         canvas.drawRoundRect(rect, cornerRadius, cornerRadius, bgPaint)
-
-        // Glowing accent frame
         canvas.drawRoundRect(
             rect,
             cornerRadius,
@@ -518,77 +520,6 @@ object TalkTimeWidgetRenderer {
                 strokeWidth = 4f
             }
         )
-
-        // Decorative face-specific accents
-        if (faceId == "velocity_sport_slash") {
-            val stripe = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = palette.accent
-                alpha = 90
-            }
-            val path = Path().apply {
-                moveTo(widthPx * 0.68f, 10f)
-                lineTo(widthPx * 0.82f, 10f)
-                lineTo(widthPx * 0.56f, heightPx - 10f)
-                lineTo(widthPx * 0.42f, heightPx - 10f)
-                close()
-            }
-            canvas.drawPath(path, stripe)
-        } else if (faceId == "cyber_circuit_hud" || faceId == "tactical_telemetry_grid" || faceId == "mecha_armor_core") {
-            val hudPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = palette.accent
-                alpha = 90
-                style = Paint.Style.STROKE
-                strokeWidth = 2.5f
-            }
-            canvas.drawRoundRect(
-                RectF(18f, 18f, widthPx - 18f, heightPx - 18f),
-                cornerRadius * 0.7f,
-                cornerRadius * 0.7f,
-                hudPaint
-            )
-        }
-
-        val cal = Calendar.getInstance()
-        val timePattern = if (use24Hour) "HH:mm" else "h:mm"
-        val periodPattern = if (use24Hour) "24H" else SimpleDateFormat("a", Locale.getDefault()).format(cal.time)
-        val timeText = SimpleDateFormat(timePattern, Locale.getDefault()).format(cal.time)
-        val dateText = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(cal.time)
-
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = palette.secondaryText
-            textSize = (heightPx * 0.11f).coerceIn(18f, 34f)
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        canvas.drawText(faceName, widthPx / 2f, heightPx * 0.24f, titlePaint)
-
-        val isMono = faceId.contains("matrix") || faceId.contains("led") || faceId.contains("pixel") || faceId.contains("halftone")
-        val isSerif = faceId.contains("gold") || faceId.contains("sovereign")
-        val timeTypeface = when {
-            isMono -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-            isSerif -> Typeface.create(Typeface.SERIF, Typeface.BOLD)
-            else -> Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-
-        val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = palette.primaryText
-            textSize = (min(widthPx * 0.28f, heightPx * 0.42f)).coerceIn(36f, 130f)
-            textAlign = Paint.Align.CENTER
-            typeface = timeTypeface
-        }
-        val baselineY = heightPx * 0.62f
-        canvas.drawText("$timeText $periodPattern", widthPx / 2f, baselineY, timePaint)
-
-        if (showDate) {
-            val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = palette.secondaryText
-                textSize = (heightPx * 0.115f).coerceIn(18f, 34f)
-                textAlign = Paint.Align.CENTER
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            }
-            canvas.drawText(dateText, widthPx / 2f, heightPx * 0.84f, datePaint)
-        }
-
         return bitmap
     }
 

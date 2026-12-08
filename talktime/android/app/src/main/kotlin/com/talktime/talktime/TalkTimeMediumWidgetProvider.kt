@@ -6,6 +6,16 @@ import android.content.Context
 import android.os.Bundle
 
 class TalkTimeMediumWidgetProvider : AppWidgetProvider() {
+    override fun onEnabled(context: Context) {
+        WidgetMinuteTickReceiver.scheduleNextMinuteTick(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        if (!WidgetMinuteTickReceiver.hasActiveWidgets(context)) {
+            WidgetMinuteTickReceiver.cancelNextMinuteTick(context)
+        }
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -21,6 +31,7 @@ class TalkTimeMediumWidgetProvider : AppWidgetProvider() {
                 options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             )
         }
+        WidgetMinuteTickReceiver.scheduleNextMinuteTick(context)
     }
 
     override fun onAppWidgetOptionsChanged(

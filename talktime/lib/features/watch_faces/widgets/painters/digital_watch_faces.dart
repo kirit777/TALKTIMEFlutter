@@ -4,6 +4,7 @@ import 'package:talktime/features/clock_engine/domain/clock_snapshot.dart';
 import 'package:talktime/features/watch_faces/domain/watch_face_customization.dart';
 import 'package:talktime/features/watch_faces/domain/watch_face_descriptor.dart';
 import 'package:talktime/features/watch_faces/widgets/painters/smartwatch_digital_faces.dart';
+import 'package:talktime/features/watch_faces/widgets/painters/studio_collection_digital_faces.dart';
 
 class DigitalWatchFaceRenderer extends StatelessWidget {
   const DigitalWatchFaceRenderer({
@@ -28,6 +29,16 @@ class DigitalWatchFaceRenderer extends StatelessWidget {
   Widget build(BuildContext context) {
     if (SmartwatchDigitalFaces.supports(style)) {
       return SmartwatchDigitalFaces.build(
+        snapshot: snapshot,
+        style: style,
+        isFullScreen: isFullScreen,
+        customization: customization,
+        backdropOnly: backdropOnly,
+      );
+    }
+
+    if (StudioCollectionDigitalFaces.supports(style)) {
+      return StudioCollectionDigitalFaces.build(
         snapshot: snapshot,
         style: style,
         isFullScreen: isFullScreen,

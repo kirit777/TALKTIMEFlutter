@@ -24,11 +24,11 @@ void main() {
       final WatchFaceCustomizationNotifier notifier =
           container.read(watchFaceCustomizationProvider.notifier);
 
-      await notifier.toggleFavorite('sakura_midnight_blossom');
+      await notifier.toggleFavorite('bauhaus_geometric_card');
       expect(
         container
             .read(watchFaceCustomizationProvider)
-            .isFavorite('sakura_midnight_blossom'),
+            .isFavorite('bauhaus_geometric_card'),
         isTrue,
       );
 
@@ -43,7 +43,7 @@ void main() {
     });
 
     testWidgets(
-      'Watch Face Gallery filters 40 faces, searches new Smartwatch Collection faces, and opens Customizer Studio',
+      'Watch Face Gallery filters 80 faces, searches new Studio Collection faces, and opens Customizer Studio',
       (tester) async {
         tester.view.physicalSize = const Size(412, 915);
         tester.view.devicePixelRatio = 1.0;
@@ -68,16 +68,16 @@ void main() {
         await tester.tap(find.byKey(const Key('open_watch_faces_button')));
         await tester.pumpAndSettle();
 
-        expect(find.text('Watch Faces (40)'), findsOneWidget);
+        expect(find.text('Watch Faces (80)'), findsOneWidget);
 
-        // Search for one of the new Smartwatch Collection faces
+        // Search for one of the new Studio Collection faces
         await tester.enterText(
           find.byKey(const Key('watch_face_search_input')),
-          'Sakura',
+          'Bauhaus Geometric',
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Sakura Midnight Blossom'), findsOneWidget);
+        expect(find.text('Bauhaus Geometric Card'), findsOneWidget);
 
         // Open Customize Style studio
         await tester.tap(find.byKey(const Key('open_customizer_studio_button')));

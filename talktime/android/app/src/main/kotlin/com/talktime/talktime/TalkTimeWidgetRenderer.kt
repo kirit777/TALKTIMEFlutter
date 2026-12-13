@@ -15,7 +15,6 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.util.TypedValue
@@ -149,7 +148,6 @@ object TalkTimeWidgetRenderer {
         val formattedDate = SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(Calendar.getInstance().time)
 
         if (isAnalog) {
-            // Analog Face: use exact Flutter-rendered dial PNG + live moving hands
             views.setViewVisibility(R.id.widget_digital_overlay, View.GONE)
             val dialPx = min(targetW, targetH)
             val dialBitmap = renderAnalogWithLiveHands(
@@ -166,12 +164,10 @@ object TalkTimeWidgetRenderer {
                 views.setTextViewText(R.id.widget_speak_btn, speakLabel)
             }
         } else {
-            // Digital Face: exact Flutter-rendered digital face card + live OS TextClock overlay
             views.setViewVisibility(R.id.widget_digital_overlay, View.VISIBLE)
             val cardBitmap = exportedTemplate ?: renderDigitalBackdropFallback(
                 widthPx = targetW,
                 heightPx = targetH,
-                faceId = faceId,
                 palette = palette
             )
             views.setImageViewBitmap(R.id.widget_face_bitmap, cardBitmap)
@@ -206,7 +202,6 @@ object TalkTimeWidgetRenderer {
             }
         }
 
-        // Direct background speech intent (speaks time WITHOUT opening the app)
         val speakBroadcastIntent = Intent(context, WidgetSpeakReceiver::class.java).apply {
             action = WidgetSpeakReceiver.ACTION_WIDGET_SPEAK
         }
@@ -275,7 +270,8 @@ object TalkTimeWidgetRenderer {
         darkSurface: Boolean
     ): FacePalette {
         return when (faceId) {
-            "obsidian_gold_chrono", "imperial_gold", "sovereign_gold_ribbon", "art_deco_sunburst" -> FacePalette(
+            "obsidian_gold_chrono", "imperial_gold", "sovereign_gold_ribbon", "art_deco_sunburst",
+            "obsidian_gold_squircle", "amber_charcoal_dial", "golden_crescent_moon", "espresso_amber_stack" -> FacePalette(
                 accent = Color.parseColor("#D4AF37"),
                 dialStart = Color.parseColor("#1C1917"),
                 dialEnd = Color.parseColor("#090807"),
@@ -283,7 +279,8 @@ object TalkTimeWidgetRenderer {
                 secondaryText = Color.parseColor("#D4AF37"),
                 bezel = Color.parseColor("#D4AF37")
             )
-            "crimson_telemetry_sport", "velocity_sport_slash", "carbon_fiber_racing", "racing_tachymeter" -> FacePalette(
+            "crimson_telemetry_sport", "velocity_sport_slash", "carbon_fiber_racing", "racing_tachymeter",
+            "coral_chrono_ring", "crimson_stack_round", "crimson_eclipse_focus", "crimson_noir_split", "burgundy_wine_squircle" -> FacePalette(
                 accent = Color.parseColor("#EF4444"),
                 dialStart = Color.parseColor("#1F242D"),
                 dialEnd = Color.parseColor("#0B0D11"),
@@ -291,7 +288,8 @@ object TalkTimeWidgetRenderer {
                 secondaryText = Color.parseColor("#FCA5A5"),
                 bezel = Color.parseColor("#DC2626")
             )
-            "cyber_circuit_hud", "cyber_neon", "mecha_armor_core", "tactical_telemetry_grid" -> FacePalette(
+            "cyber_circuit_hud", "cyber_neon", "mecha_armor_core", "tactical_telemetry_grid",
+            "teal_constellation", "teal_hud_brackets" -> FacePalette(
                 accent = Color.parseColor("#22D3EE"),
                 dialStart = Color.parseColor("#081626"),
                 dialEnd = Color.parseColor("#030711"),
@@ -299,7 +297,8 @@ object TalkTimeWidgetRenderer {
                 secondaryText = Color.parseColor("#22D3EE"),
                 bezel = Color.parseColor("#06B6D4")
             )
-            "seven_segment_led", "diver_submariner" -> FacePalette(
+            "seven_segment_led", "diver_submariner", "emerald_forest_squircle",
+            "emerald_neon_ring", "emerald_segmented_ring", "lime_matrix_frame" -> FacePalette(
                 accent = Color.parseColor("#10B981"),
                 dialStart = Color.parseColor("#064E3B"),
                 dialEnd = Color.parseColor("#021C16"),
@@ -307,7 +306,8 @@ object TalkTimeWidgetRenderer {
                 secondaryText = Color.parseColor("#6EE7B7"),
                 bezel = Color.parseColor("#10B981")
             )
-            "synthwave_neon_skyline", "prism_neon_halo", "nebula_wave_flow" -> FacePalette(
+            "synthwave_neon_skyline", "prism_neon_halo", "nebula_wave_flow",
+            "violet_neon_stack", "magenta_neon_box", "indigo_starfield_dial", "indigo_equalizer_bars" -> FacePalette(
                 accent = Color.parseColor("#E879F9"),
                 dialStart = Color.parseColor("#1E1035"),
                 dialEnd = Color.parseColor("#080312"),
@@ -315,7 +315,7 @@ object TalkTimeWidgetRenderer {
                 secondaryText = Color.parseColor("#38BDF8"),
                 bezel = Color.parseColor("#D946EF")
             )
-            "sakura_midnight_blossom" -> FacePalette(
+            "sakura_midnight_blossom", "rose_pearl_elegance" -> FacePalette(
                 accent = Color.parseColor("#F472B6"),
                 dialStart = Color.parseColor("#18101C"),
                 dialEnd = Color.parseColor("#07050A"),
@@ -323,29 +323,16 @@ object TalkTimeWidgetRenderer {
                 secondaryText = Color.parseColor("#F472B6"),
                 bezel = Color.parseColor("#EAB308")
             )
-            "ivory_heritage_classic" -> FacePalette(
-                accent = Color.parseColor("#B45309"),
+            "ivory_heritage_classic", "classic_dress", "bauhaus_modern", "swiss_typographic",
+            "copper_ivory_dress", "pure_alabaster_minimal", "monochrome_petal_art",
+            "champagne_peach_dial", "arctic_white_squircle", "apricot_sunset_dial",
+            "aqua_mint_pastel", "cream_coral_bar", "icy_mint_card", "sage_retro_lcd", "bauhaus_geometric_card" -> FacePalette(
+                accent = Color.parseColor("#1D4ED8"),
                 dialStart = Color.parseColor("#FAF6EE"),
                 dialEnd = Color.parseColor("#E8DEC8"),
                 primaryText = Color.parseColor("#18181B"),
                 secondaryText = Color.parseColor("#52525B"),
                 bezel = Color.parseColor("#3F3F46")
-            )
-            "cobalt_sunburst_minimal", "aurora_glass", "orbital_earth_horizon", "pixel_alpine_night" -> FacePalette(
-                accent = Color.parseColor("#38BDF8"),
-                dialStart = Color.parseColor("#0F2D6B"),
-                dialEnd = Color.parseColor("#040B1A"),
-                primaryText = Color.WHITE,
-                secondaryText = Color.parseColor("#7DD3FC"),
-                bezel = Color.parseColor("#38BDF8")
-            )
-            "matrix_dot", "aviator_pilot", "celestial_moon", "lunar_eclipse_starfield", "steampunk_tourbillon" -> FacePalette(
-                accent = Color.parseColor("#FBBF24"),
-                dialStart = Color.parseColor("#1E293B"),
-                dialEnd = Color.parseColor("#090D16"),
-                primaryText = Color.parseColor("#FEF3C7"),
-                secondaryText = Color.parseColor("#FBBF24"),
-                bezel = Color.parseColor("#94A3B8")
             )
             else -> {
                 val customAcc = parseColorSafe(customAccentHex, Color.parseColor("#38BDF8"))
@@ -490,7 +477,6 @@ object TalkTimeWidgetRenderer {
     private fun renderDigitalBackdropFallback(
         widthPx: Int,
         heightPx: Int,
-        faceId: String,
         palette: FacePalette
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)

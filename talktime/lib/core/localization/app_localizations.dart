@@ -314,9 +314,9 @@ class AppLocalizations {
       'intro_p1_title': 'Welcome to TalkTime',
       'intro_p1_desc':
           'Your hands-free talking clock. Tap anywhere on the full-screen dial to hear the exact time and date spoken aloud in 14 languages.',
-      'intro_p2_title': '40 Analog & Digital Watch Faces',
+      'intro_p2_title': '80 Analog & Digital Watch Faces',
       'intro_p2_desc':
-          'Switch between 20 classic analog dials and 20 futuristic digital faces. Long-press the clock anytime or customize colors and fonts.',
+          'Switch between 40 classic analog dials and 40 futuristic digital faces. Long-press the clock anytime or customize colors and fonts.',
       'intro_p3_title': 'Smart Schedules & Reminders',
       'intro_p3_desc':
           'Set Day & Night announcement profiles, automatic Sleep Quiet Hours, spoken Birthday & Anniversary reminders, World Clock, and Timer.',
@@ -486,34 +486,28 @@ class AppLocalizations {
           'Restores default clock, voice, Day/Night schedules, and World Clock cities.',
       'reset_defaults_button': 'Reset Defaults',
       'about_talktime': 'About TalkTime & Diagnostics',
-      'all_faces': 'All (40)',
-      'analog_faces': 'Analog (20)',
-      'digital_faces': 'Digital (20)',
-      'search_faces': 'Search 40 watch faces...',
+      'all_faces': 'All (80)',
+      'analog_faces': 'Analog (40)',
+      'digital_faces': 'Digital (40)',
+      'search_faces': 'Search 80 watch faces...',
     },
     'hi': {
       'app_title': 'TalkTime बोलती घड़ी',
       'speak_time_now': 'अभी समय बोलें',
       'speaking': 'बोल रहा है...',
-      'intro_skip': 'छोड़ें',
-      'intro_next': 'आगे',
-      'intro_get_started': 'शुरू करें',
-      'intro_replay': 'ऐप परिचय देखें',
-      'intro_p1_title': 'TalkTime में आपका स्वागत है',
-      'intro_p1_desc':
-          'आपकी बोलती घड़ी। 14 भाषाओं में सही समय और तारीख सुनने के लिए घड़ी पर कहीं भी टैप करें।',
+      'all_faces': 'सभी (80)',
+      'analog_faces': 'एनालॉग (40)',
+      'digital_faces': 'डिजिटल (40)',
+      'search_faces': '80 वॉच फेस खोजें...',
     },
     'gu': {
       'app_title': 'TalkTime બોલતી ઘડિયાળ',
       'speak_time_now': 'હમણાં સમય બોલો',
       'speaking': 'સમય બોલે છે...',
-      'intro_skip': 'છોડો',
-      'intro_next': 'આગળ',
-      'intro_get_started': 'શરૂ કરો',
-      'intro_replay': 'એપ પરિચય જુઓ',
-      'intro_p1_title': 'TalkTime માં આપનું સ્વાગત છે',
-      'intro_p1_desc':
-          'તમારી બોલતી ઘડિયાળ. 14 ભાષાઓમાં સાચો સમય અને તારીખ સાંભળવા માટે ઘડિયાળ પર ગમે ત્યાં ટચ કરો.',
+      'all_faces': 'બધા (80)',
+      'analog_faces': 'એનાલોગ (40)',
+      'digital_faces': 'ડિજિટલ (40)',
+      'search_faces': '80 વોચ ફેસ શોધો...',
     },
   };
 }

@@ -57,13 +57,13 @@ void main() {
     });
   });
 
-  group('40 Watch Faces & Persistence', () {
-    test('Contains 20 unique Analog and 20 unique Digital watch faces', () {
+  group('80 Watch Faces & Persistence', () {
+    test('Contains 40 unique Analog and 40 unique Digital watch faces', () {
       final List<WatchFaceDescriptor> all = WatchFaceDescriptor.allFaces;
-      expect(all, hasLength(40));
-      expect(all.where((f) => f.isAnalog), hasLength(20));
-      expect(all.where((f) => !f.isAnalog), hasLength(20));
-      expect(all.map((f) => f.id).toSet(), hasLength(40));
+      expect(all, hasLength(80));
+      expect(all.where((f) => f.isAnalog), hasLength(40));
+      expect(all.where((f) => !f.isAnalog), hasLength(40));
+      expect(all.map((f) => f.id).toSet(), hasLength(80));
     });
 
     testWidgets(

@@ -16,7 +16,7 @@ enum WatchFaceRenderStyle {
   artDecoSunburst,
   nordicRegulator,
 
-  // 10 New Smartwatch Luxury & Artistic Analog Faces
+  // Smartwatch Collection 10 Analog Faces
   obsidianGoldChrono,
   crimsonTelemetrySport,
   sakuraMidnightBlossom,
@@ -27,6 +27,28 @@ enum WatchFaceRenderStyle {
   ivoryHeritageClassic,
   prismNeonHalo,
   carbonFiberRacing,
+
+  // Studio Collection 20 New Analog Faces (Round & Squircle)
+  coralChronoRing,
+  midnightSilverDial,
+  cobaltSquircleClassic,
+  copperIvoryDress,
+  tealConstellation,
+  obsidianGoldSquircle,
+  pureAlabasterMinimal,
+  monochromePetalArt,
+  deepOceanGold,
+  emeraldForestSquircle,
+  champagnePeachDial,
+  arcticWhiteSquircle,
+  rosePearlElegance,
+  indigoStarfieldDial,
+  amberCharcoalDial,
+  burgundyWineSquircle,
+  apricotSunsetDial,
+  stealthGraphiteRound,
+  aquaMintPastel,
+  crimsonCobaltBezel,
 
   // Original 10 Digital Watch Faces
   digitalChronometer,
@@ -40,7 +62,7 @@ enum WatchFaceRenderStyle {
   auroraGlass,
   imperialGold,
 
-  // 10 New Futuristic Smartwatch Digital Faces
+  // Smartwatch Collection 10 Digital Faces
   cyberCircuitHud,
   velocitySportSlash,
   nebulaWaveFlow,
@@ -51,6 +73,28 @@ enum WatchFaceRenderStyle {
   mechaArmorCore,
   sovereignGoldRibbon,
   halftoneDotMatrix,
+
+  // Studio Collection 20 New Digital Faces (Round & Squircle)
+  crimsonStackRound,
+  creamCoralBar,
+  emeraldNeonRing,
+  espressoAmberStack,
+  cobaltSplitPanel,
+  crimsonEclipseFocus,
+  icyMintCard,
+  crimsonNoirSplit,
+  amberArcChronograph,
+  tealHudBrackets,
+  emeraldSegmentedRing,
+  violetNeonStack,
+  limeMatrixFrame,
+  navyBlueprintGrid,
+  sageRetroLcd,
+  magentaNeonBox,
+  indigoEqualizerBars,
+  solarFlameRing,
+  bauhausGeometricCard,
+  goldenCrescentMoon,
 }
 
 class WatchFaceDescriptor {
@@ -71,7 +115,7 @@ class WatchFaceDescriptor {
   bool get isAnalog => category == WatchFaceCategory.analog;
 
   static const List<WatchFaceDescriptor> allFaces = [
-    // ==================== 20 ANALOG WATCH FACES ====================
+    // ==================== 40 ANALOG WATCH FACES ====================
     WatchFaceDescriptor(
       id: 'classic_dress',
       name: 'Classic Dress',
@@ -142,7 +186,6 @@ class WatchFaceDescriptor {
       description: 'Separate upper hour sub-dial, sweep minute & lower seconds',
       renderStyle: WatchFaceRenderStyle.nordicRegulator,
     ),
-    // 10 New Smartwatch Analog Faces
     WatchFaceDescriptor(
       id: 'obsidian_gold_chrono',
       name: 'Obsidian Gold Chrono',
@@ -213,8 +256,149 @@ class WatchFaceDescriptor {
       description: 'Woven carbon-fiber dial, crimson ring & bold metallic numerals',
       renderStyle: WatchFaceRenderStyle.carbonFiberRacing,
     ),
+    // 20 New Studio Collection Analog Faces
+    WatchFaceDescriptor(
+      id: 'coral_chrono_ring',
+      name: 'Coral Chrono Ring',
+      category: WatchFaceCategory.analog,
+      description: 'Obsidian dial with coral-red bezel & triple coral sub-dials',
+      renderStyle: WatchFaceRenderStyle.coralChronoRing,
+    ),
+    WatchFaceDescriptor(
+      id: 'midnight_silver_dial',
+      name: 'Midnight Silver Dial',
+      category: WatchFaceCategory.analog,
+      description: 'Deep midnight navy dial with brushed silver baton indices',
+      renderStyle: WatchFaceRenderStyle.midnightSilverDial,
+    ),
+    WatchFaceDescriptor(
+      id: 'cobalt_squircle_classic',
+      name: 'Cobalt Squircle Classic',
+      category: WatchFaceCategory.analog,
+      description: 'Rounded-square cobalt case with crisp white indices & hands',
+      renderStyle: WatchFaceRenderStyle.cobaltSquircleClassic,
+    ),
+    WatchFaceDescriptor(
+      id: 'copper_ivory_dress',
+      name: 'Copper Ivory Dress',
+      category: WatchFaceCategory.analog,
+      description: 'Warm ivory dial with rose-copper indices & fine dress hands',
+      renderStyle: WatchFaceRenderStyle.copperIvoryDress,
+    ),
+    WatchFaceDescriptor(
+      id: 'teal_constellation',
+      name: 'Teal Constellation',
+      category: WatchFaceCategory.analog,
+      description: 'Deep teal dial with constellation star points & cyan hands',
+      renderStyle: WatchFaceRenderStyle.tealConstellation,
+    ),
+    WatchFaceDescriptor(
+      id: 'obsidian_gold_squircle',
+      name: 'Obsidian Gold Squircle',
+      category: WatchFaceCategory.analog,
+      description: 'Rounded-square matte black case with champagne-gold batons',
+      renderStyle: WatchFaceRenderStyle.obsidianGoldSquircle,
+    ),
+    WatchFaceDescriptor(
+      id: 'pure_alabaster_minimal',
+      name: 'Pure Alabaster Minimal',
+      category: WatchFaceCategory.analog,
+      description: 'Ultra-clean alabaster white dial with high-contrast hands',
+      renderStyle: WatchFaceRenderStyle.pureAlabasterMinimal,
+    ),
+    WatchFaceDescriptor(
+      id: 'monochrome_petal_art',
+      name: 'Monochrome Petal Art',
+      category: WatchFaceCategory.analog,
+      description: 'Crisp white dial with bold geometric black petal centerpiece',
+      renderStyle: WatchFaceRenderStyle.monochromePetalArt,
+    ),
+    WatchFaceDescriptor(
+      id: 'deep_ocean_gold',
+      name: 'Deep Ocean Gold',
+      category: WatchFaceCategory.analog,
+      description: 'Sapphire ocean dial paired with warm gold hands & ticks',
+      renderStyle: WatchFaceRenderStyle.deepOceanGold,
+    ),
+    WatchFaceDescriptor(
+      id: 'emerald_forest_squircle',
+      name: 'Emerald Forest Squircle',
+      category: WatchFaceCategory.analog,
+      description: 'Rounded-square forest green case with luminous mint hands',
+      renderStyle: WatchFaceRenderStyle.emeraldForestSquircle,
+    ),
+    WatchFaceDescriptor(
+      id: 'champagne_peach_dial',
+      name: 'Champagne Peach Dial',
+      category: WatchFaceCategory.analog,
+      description: 'Warm peach-champagne dial with dark charcoal markers',
+      renderStyle: WatchFaceRenderStyle.champagnePeachDial,
+    ),
+    WatchFaceDescriptor(
+      id: 'arctic_white_squircle',
+      name: 'Arctic White Squircle',
+      category: WatchFaceCategory.analog,
+      description: 'Rounded-square pearl white case with minimalist slate hands',
+      renderStyle: WatchFaceRenderStyle.arcticWhiteSquircle,
+    ),
+    WatchFaceDescriptor(
+      id: 'rose_pearl_elegance',
+      name: 'Rose Pearl Elegance',
+      category: WatchFaceCategory.analog,
+      description: 'Satin pearl dial framed in rose gold with delicate hands',
+      renderStyle: WatchFaceRenderStyle.rosePearlElegance,
+    ),
+    WatchFaceDescriptor(
+      id: 'indigo_starfield_dial',
+      name: 'Indigo Starfield Dial',
+      category: WatchFaceCategory.analog,
+      description: 'Deep indigo dial dotted with subtle silver star markers',
+      renderStyle: WatchFaceRenderStyle.indigoStarfieldDial,
+    ),
+    WatchFaceDescriptor(
+      id: 'amber_charcoal_dial',
+      name: 'Amber Charcoal Dial',
+      category: WatchFaceCategory.analog,
+      description: 'Smoked charcoal dial with luminous amber-gold indices',
+      renderStyle: WatchFaceRenderStyle.amberCharcoalDial,
+    ),
+    WatchFaceDescriptor(
+      id: 'burgundy_wine_squircle',
+      name: 'Burgundy Wine Squircle',
+      category: WatchFaceCategory.analog,
+      description: 'Rounded-square burgundy wine case with rose-gold indices',
+      renderStyle: WatchFaceRenderStyle.burgundyWineSquircle,
+    ),
+    WatchFaceDescriptor(
+      id: 'apricot_sunset_dial',
+      name: 'Apricot Sunset Dial',
+      category: WatchFaceCategory.analog,
+      description: 'Warm apricot dial with crisp dark markers & sweep hand',
+      renderStyle: WatchFaceRenderStyle.apricotSunsetDial,
+    ),
+    WatchFaceDescriptor(
+      id: 'stealth_graphite_round',
+      name: 'Stealth Graphite Round',
+      category: WatchFaceCategory.analog,
+      description: 'Tonal matte graphite dial with subtle silver-grey markers',
+      renderStyle: WatchFaceRenderStyle.stealthGraphiteRound,
+    ),
+    WatchFaceDescriptor(
+      id: 'aqua_mint_pastel',
+      name: 'Aqua Mint Pastel',
+      category: WatchFaceCategory.analog,
+      description: 'Pastel aqua-mint dial with bold high-contrast black hands',
+      renderStyle: WatchFaceRenderStyle.aquaMintPastel,
+    ),
+    WatchFaceDescriptor(
+      id: 'crimson_cobalt_bezel',
+      name: 'Crimson Cobalt Bezel',
+      category: WatchFaceCategory.analog,
+      description: 'Deep cobalt dial encircled by a sporty crimson bezel ring',
+      renderStyle: WatchFaceRenderStyle.crimsonCobaltBezel,
+    ),
 
-    // ==================== 20 DIGITAL WATCH FACES ====================
+    // ==================== 40 DIGITAL WATCH FACES ====================
     WatchFaceDescriptor(
       id: 'digital_chronometer',
       name: 'Precision Chronometer',
@@ -285,7 +469,6 @@ class WatchFaceDescriptor {
       description: 'Champagne-gold double border with horological numerals',
       renderStyle: WatchFaceRenderStyle.imperialGold,
     ),
-    // 10 New Futuristic Smartwatch Digital Faces
     WatchFaceDescriptor(
       id: 'cyber_circuit_hud',
       name: 'Cyber Circuit HUD',
@@ -355,6 +538,147 @@ class WatchFaceDescriptor {
       category: WatchFaceCategory.digital,
       description: 'Circular halftone dot-grid stacked hours and minutes',
       renderStyle: WatchFaceRenderStyle.halftoneDotMatrix,
+    ),
+    // 20 New Studio Collection Digital Faces
+    WatchFaceDescriptor(
+      id: 'crimson_stack_round',
+      name: 'Crimson Stack Round',
+      category: WatchFaceCategory.digital,
+      description: 'Round obsidian dial with stacked white hours & coral minutes',
+      renderStyle: WatchFaceRenderStyle.crimsonStackRound,
+    ),
+    WatchFaceDescriptor(
+      id: 'cream_coral_bar',
+      name: 'Cream Coral Bar',
+      category: WatchFaceCategory.digital,
+      description: 'Warm cream squircle card with left coral-red accent bar',
+      renderStyle: WatchFaceRenderStyle.creamCoralBar,
+    ),
+    WatchFaceDescriptor(
+      id: 'emerald_neon_ring',
+      name: 'Emerald Neon Ring',
+      category: WatchFaceCategory.digital,
+      description: 'Circular obsidian dial with luminous emerald green ring',
+      renderStyle: WatchFaceRenderStyle.emeraldNeonRing,
+    ),
+    WatchFaceDescriptor(
+      id: 'espresso_amber_stack',
+      name: 'Espresso Amber Stack',
+      category: WatchFaceCategory.digital,
+      description: 'Dark espresso squircle card with stacked warm amber digits',
+      renderStyle: WatchFaceRenderStyle.espressoAmberStack,
+    ),
+    WatchFaceDescriptor(
+      id: 'cobalt_split_panel',
+      name: 'Cobalt Split Panel',
+      category: WatchFaceCategory.digital,
+      description: 'Cobalt blue squircle card with vertical telemetry sidebar',
+      renderStyle: WatchFaceRenderStyle.cobaltSplitPanel,
+    ),
+    WatchFaceDescriptor(
+      id: 'crimson_eclipse_focus',
+      name: 'Crimson Eclipse Focus',
+      category: WatchFaceCategory.digital,
+      description: 'Minimalist crimson-rimmed round dial with bold lower readout',
+      renderStyle: WatchFaceRenderStyle.crimsonEclipseFocus,
+    ),
+    WatchFaceDescriptor(
+      id: 'icy_mint_card',
+      name: 'Icy Mint Card',
+      category: WatchFaceCategory.digital,
+      description: 'Bright icy-mint squircle card with crisp dark tabular digits',
+      renderStyle: WatchFaceRenderStyle.icyMintCard,
+    ),
+    WatchFaceDescriptor(
+      id: 'crimson_noir_split',
+      name: 'Crimson Noir Split',
+      category: WatchFaceCategory.digital,
+      description: 'Dual-tone vertical black & crimson split squircle card',
+      renderStyle: WatchFaceRenderStyle.crimsonNoirSplit,
+    ),
+    WatchFaceDescriptor(
+      id: 'amber_arc_chronograph',
+      name: 'Amber Arc Chronograph',
+      category: WatchFaceCategory.digital,
+      description: 'Round charcoal dial with glowing amber second progress arc',
+      renderStyle: WatchFaceRenderStyle.amberArcChronograph,
+    ),
+    WatchFaceDescriptor(
+      id: 'teal_hud_brackets',
+      name: 'Teal HUD Brackets',
+      category: WatchFaceCategory.digital,
+      description: 'Dark teal squircle telemetry display with corner brackets',
+      renderStyle: WatchFaceRenderStyle.tealHudBrackets,
+    ),
+    WatchFaceDescriptor(
+      id: 'emerald_segmented_ring',
+      name: 'Emerald Segmented Ring',
+      category: WatchFaceCategory.digital,
+      description: 'Round dark dial framed by a segmented emerald progress ring',
+      renderStyle: WatchFaceRenderStyle.emeraldSegmentedRing,
+    ),
+    WatchFaceDescriptor(
+      id: 'violet_neon_stack',
+      name: 'Violet Neon Stack',
+      category: WatchFaceCategory.digital,
+      description: 'Deep ultraviolet squircle card with stacked neon digits',
+      renderStyle: WatchFaceRenderStyle.violetNeonStack,
+    ),
+    WatchFaceDescriptor(
+      id: 'lime_matrix_frame',
+      name: 'Lime Matrix Frame',
+      category: WatchFaceCategory.digital,
+      description: 'Olive-black squircle card with electric lime neon border',
+      renderStyle: WatchFaceRenderStyle.limeMatrixFrame,
+    ),
+    WatchFaceDescriptor(
+      id: 'navy_blueprint_grid',
+      name: 'Navy Blueprint Grid',
+      category: WatchFaceCategory.digital,
+      description: 'Deep navy architectural blueprint grid with crisp white digits',
+      renderStyle: WatchFaceRenderStyle.navyBlueprintGrid,
+    ),
+    WatchFaceDescriptor(
+      id: 'sage_retro_lcd',
+      name: 'Sage Retro LCD',
+      category: WatchFaceCategory.digital,
+      description: 'Classic sage-green LCD squircle card with high-contrast digits',
+      renderStyle: WatchFaceRenderStyle.sageRetroLcd,
+    ),
+    WatchFaceDescriptor(
+      id: 'magenta_neon_box',
+      name: 'Magenta Neon Box',
+      category: WatchFaceCategory.digital,
+      description: 'Midnight squircle card framed in glowing hot-pink neon',
+      renderStyle: WatchFaceRenderStyle.magentaNeonBox,
+    ),
+    WatchFaceDescriptor(
+      id: 'indigo_equalizer_bars',
+      name: 'Indigo Equalizer Bars',
+      category: WatchFaceCategory.digital,
+      description: 'Deep indigo squircle card with vertical spectrum bars',
+      renderStyle: WatchFaceRenderStyle.indigoEqualizerBars,
+    ),
+    WatchFaceDescriptor(
+      id: 'solar_flame_ring',
+      name: 'Solar Flame Ring',
+      category: WatchFaceCategory.digital,
+      description: 'Round obsidian dial with multi-tone orange-gold-red activity arc',
+      renderStyle: WatchFaceRenderStyle.solarFlameRing,
+    ),
+    WatchFaceDescriptor(
+      id: 'bauhaus_geometric_card',
+      name: 'Bauhaus Geometric Card',
+      category: WatchFaceCategory.digital,
+      description: 'Pure white squircle card with bold red circle & blue triangle',
+      renderStyle: WatchFaceRenderStyle.bauhausGeometricCard,
+    ),
+    WatchFaceDescriptor(
+      id: 'golden_crescent_moon',
+      name: 'Golden Crescent Moon',
+      category: WatchFaceCategory.digital,
+      description: 'Round obsidian dial with luminous golden crescent moon',
+      renderStyle: WatchFaceRenderStyle.goldenCrescentMoon,
     ),
   ];
 

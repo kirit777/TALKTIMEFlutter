@@ -184,7 +184,7 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 5. Optional Voice Control (Phase 10)
+            // 5. Optional Voice Control
             _FeatureNavCard(
               key: const Key('open_voice_control_card'),
               icon: Icons.mic_rounded,
@@ -196,13 +196,13 @@ class FeaturesHubScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 6. Watch Face Gallery (40 Faces)
+            // 6. Watch Face Gallery (80 Faces)
             _FeatureNavCard(
               icon: Icons.watch_rounded,
               accentColor: colorScheme.primary,
               title: l10n.text('watch_faces'),
               subtitle:
-                  '20 Analog + 20 Digital • ${dashboardState.activeWatchFace.name}',
+                  '40 Analog + 40 Digital • ${dashboardState.activeWatchFace.name}',
               hapticEnabled: themeState.hapticFeedbackEnabled,
               onTap: () => context.push(AppConstants.watchFacesRoute),
             ),

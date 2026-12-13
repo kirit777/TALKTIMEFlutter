@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:talktime/features/clock_engine/domain/clock_snapshot.dart';
 import 'package:talktime/features/watch_faces/domain/watch_face_descriptor.dart';
 import 'package:talktime/features/watch_faces/widgets/painters/smartwatch_analog_painter.dart';
+import 'package:talktime/features/watch_faces/widgets/painters/studio_collection_analog_painter.dart';
 
 class AnalogWatchFacePainter extends CustomPainter {
   const AnalogWatchFacePainter({
@@ -53,6 +54,20 @@ class AnalogWatchFacePainter extends CustomPainter {
 
     if (SmartwatchAnalogPainter.supports(style)) {
       SmartwatchAnalogPainter.paint(
+        canvas: canvas,
+        center: center,
+        radius: radius,
+        snapshot: snapshot,
+        style: style,
+        customAccent: customAccentOverride,
+        customDial: customDialOverride,
+        showHands: showHands,
+      );
+      return;
+    }
+
+    if (StudioCollectionAnalogPainter.supports(style)) {
+      StudioCollectionAnalogPainter.paint(
         canvas: canvas,
         center: center,
         radius: radius,

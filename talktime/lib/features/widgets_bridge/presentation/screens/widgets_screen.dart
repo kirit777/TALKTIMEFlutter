@@ -10,6 +10,8 @@ import 'package:talktime/core/widgets/accessible_card.dart';
 import 'package:talktime/features/clock_engine/domain/clock_snapshot.dart';
 import 'package:talktime/features/clock_engine/presentation/providers/clock_engine_provider.dart';
 import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
+import 'package:talktime/features/utilities/domain/world_clock_city.dart';
+import 'package:talktime/features/utilities/presentation/providers/utilities_provider.dart';
 import 'package:talktime/features/watch_faces/domain/watch_face_customization.dart';
 import 'package:talktime/features/watch_faces/presentation/providers/watch_face_customization_provider.dart';
 import 'package:talktime/features/watch_faces/widgets/live_watch_face_view.dart';
@@ -29,6 +31,7 @@ class WidgetsScreen extends ConsumerWidget {
         ref.read(homeDashboardProvider.notifier);
     final WatchFaceCustomization customization =
         ref.watch(watchFaceCustomizationProvider);
+    final List<WorldClockCity> worldCities = ref.watch(worldClockProvider);
     final ThemeSettingsState themeState = ref.watch(themeSettingsProvider);
     final DateTime now = ref.watch(liveClockProvider);
     final clockService = ref.read(clockServiceProvider);
@@ -46,17 +49,11 @@ class WidgetsScreen extends ConsumerWidget {
 
     final Color cardBg = widgetState.transparentBackground
         ? Colors.transparent
-        : widgetState.darkSurface
-            ? const Color(0xFF111827)
-            : const Color(0xFFFFFFFF);
-    final Color cardSubFg = widgetState.darkSurface || widgetState.transparentBackground
-        ? colorScheme.onSurfaceVariant
-        : const Color(0xFF475569);
+        : colorScheme.surface;
+    final Color cardSubFg = colorScheme.onSurfaceVariant;
     final Color cardBorder = widgetState.transparentBackground
         ? colorScheme.outline.withValues(alpha: 0.45)
-        : widgetState.darkSurface
-            ? const Color(0xFF293548)
-            : const Color(0xFFD8E0EC);
+        : colorScheme.outline;
 
     return Scaffold(
       appBar: AppBar(
@@ -99,19 +96,6 @@ class WidgetsScreen extends ConsumerWidget {
                     value: widgetState.showDate,
                     onChanged: widgetNotifier.setShowDate,
                   ),
-                  const Divider(),
-                  SwitchListTile.adaptive(
-                    key: const Key('widget_dark_surface_switch'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      l10n.text('widget_dark_surface'),
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    value: widgetState.darkSurface,
-                    onChanged: widgetState.transparentBackground
-                        ? null
-                        : widgetNotifier.setDarkSurface,
-                  ),
                   const SizedBox(height: AppSpacing.md),
                   AccessibleActionButton(
                     key: const Key('sync_widgets_now_button'),
@@ -131,13 +115,22 @@ class WidgetsScreen extends ConsumerWidget {
                       enableHaptics: themeState.hapticFeedbackEnabled,
                       onPressed: widgetNotifier.requestPinWidget,
                     ),
+                    const SizedBox(height: AppSpacing.sm),
+                    AccessibleActionButton(
+                      key: const Key('pin_world_clock_widget_button'),
+                      label: 'Add World Clock Widget (4×4)',
+                      icon: Icons.public_rounded,
+                      isPrimary: false,
+                      enableHaptics: themeState.hapticFeedbackEnabled,
+                      onPressed: widgetNotifier.requestPinWorldClockWidget,
+                    ),
                   ],
                 ],
               ),
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 2. Small Widget Preview (2x1) - Shows Selected Analog OR Digital Face
+            // 2. Small Widget Preview (2x1)
             Text(
               l10n.text('widget_preview_small'),
               style: theme.textTheme.titleMedium,
@@ -170,14 +163,6 @@ class WidgetsScreen extends ConsumerWidget {
                           customization: customization,
                         ),
                       ),
-                      if (widgetState.showDate &&
-                          !dashboard.activeWatchFace.isAnalog) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          DateFormat('EEE, MMM d').format(now),
-                          style: TextStyle(color: cardSubFg, fontSize: 12),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -185,7 +170,7 @@ class WidgetsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 3. Medium Widget Preview (4x2) - Shows Selected Analog OR Digital Face + Speak Button
+            // 3. Medium Widget Preview (4x2)
             Text(
               l10n.text('widget_preview_medium'),
               style: theme.textTheme.titleMedium,
@@ -201,41 +186,16 @@ class WidgetsScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          dashboard.activeWatchFace.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colorScheme.primary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: LiveWatchFaceView(
-                            snapshot: snapshot,
-                            face: dashboard.activeWatchFace,
-                            dialDiameter: 116,
-                            showDigitalReadoutUnderAnalog: false,
-                            customization: customization,
-                          ),
-                        ),
-                        if (widgetState.showDate) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            '${snapshot.weekdayText}, ${snapshot.dateText}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: cardSubFg, fontSize: 13),
-                          ),
-                        ],
-                      ],
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: LiveWatchFaceView(
+                        snapshot: snapshot,
+                        face: dashboard.activeWatchFace,
+                        dialDiameter: 120,
+                        showDigitalReadoutUnderAnalog: false,
+                        customization: customization,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -265,34 +225,11 @@ class WidgetsScreen extends ConsumerWidget {
               ),
               child: Column(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          dashboard.activeWatchFace.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colorScheme.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        dashboard.talkingClockEnabled ? 'Active' : 'Paused',
-                        style: TextStyle(
-                          color: cardSubFg,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.md),
                   LiveWatchFaceView(
                     snapshot: snapshot,
                     face: dashboard.activeWatchFace,
                     dialDiameter: 180,
+                    showDigitalReadoutUnderAnalog: false,
                     customization: customization,
                   ),
                   if (widgetState.showDate) ...[
@@ -315,6 +252,90 @@ class WidgetsScreen extends ConsumerWidget {
                       label: Text(l10n.text('speak_time_now')),
                     ),
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // 5. Large World Clock Widget Preview (4x4) - Same App Theme
+            Text(
+              'World Clock Large Widget (4×4)',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Container(
+              key: const Key('world_clock_widget_preview_card'),
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: cardBorder, width: 1.5),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.public_rounded, color: colorScheme.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.text('world_clock_tab'),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${worldCities.length} Cities',
+                        style: theme.textTheme.labelMedium,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  ...worldCities.take(5).map((city) {
+                    final DateTime cityTime = city.currentTimeInCity(now);
+                    final String timeStr = dashboard.use24HourFormat
+                        ? DateFormat('HH:mm').format(cityTime)
+                        : DateFormat('h:mm a').format(cityTime);
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  city.cityName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  '${city.relativeDayLabel(now)} • ${city.relativeOffsetLabel(now)}',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            timeStr,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: colorScheme.primary,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
                 ],
               ),
             ),

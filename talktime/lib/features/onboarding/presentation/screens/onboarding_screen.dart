@@ -11,20 +11,36 @@ import 'package:talktime/core/theme/app_spacing.dart';
 import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
 import 'package:talktime/features/onboarding/presentation/providers/onboarding_provider.dart';
 
-class _IntroSlide {
-  const _IntroSlide({
-    required this.titleKey,
-    required this.descKey,
+class _IntroTag {
+  const _IntroTag({
     required this.icon,
-    required this.accentColor,
-    this.showAppLogo = false,
+    required this.label,
+    required this.iconColor,
   });
 
-  final String titleKey;
-  final String descKey;
   final IconData icon;
-  final Color accentColor;
-  final bool showAppLogo;
+  final String label;
+  final Color iconColor;
+}
+
+class _IntroSlide {
+  const _IntroSlide({
+    required this.title,
+    required this.description,
+    required this.assetPath,
+    required this.fallbackIcon,
+    required this.glowColor,
+    this.isWelcomeSlide = false,
+    this.tags = const [],
+  });
+
+  final String title;
+  final String description;
+  final String assetPath;
+  final IconData fallbackIcon;
+  final Color glowColor;
+  final bool isWelcomeSlide;
+  final List<_IntroTag> tags;
 }
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -40,29 +56,73 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   static const List<_IntroSlide> _slides = [
     _IntroSlide(
-      titleKey: 'intro_p1_title',
-      descKey: 'intro_p1_desc',
-      icon: Icons.record_voice_over_rounded,
-      accentColor: Color(0xFF38BDF8),
-      showAppLogo: true,
+      title: 'Welcome to TalkTime',
+      description:
+          'Your hands-free talking clock. Tap anywhere on the full-screen dial to hear the exact time and date spoken aloud in 14 languages.',
+      assetPath: 'assets/intro/intro_1.png',
+      fallbackIcon: Icons.record_voice_over_rounded,
+      glowColor: Color(0xFF7DD3FC),
+      isWelcomeSlide: true,
     ),
     _IntroSlide(
-      titleKey: 'intro_p2_title',
-      descKey: 'intro_p2_desc',
-      icon: Icons.watch_rounded,
-      accentColor: Color(0xFFD4AF37),
+      title: '80 Analog & Digital Faces',
+      description:
+          'Switch effortlessly between 40 classic analog dials and 40 futuristic digital faces. Long-press the clock anytime to customize colors and fonts.',
+      assetPath: 'assets/intro/intro_2.png',
+      fallbackIcon: Icons.watch_rounded,
+      glowColor: Color(0xFFFACC15),
+      tags: [
+        _IntroTag(
+          icon: Icons.watch_later_outlined,
+          label: '40 Classic Analog',
+          iconColor: Color(0xFFFACC15),
+        ),
+        _IntroTag(
+          icon: Icons.grid_view_rounded,
+          label: '40 Futuristic Digital',
+          iconColor: Color(0xFF7DD3FC),
+        ),
+      ],
     ),
     _IntroSlide(
-      titleKey: 'intro_p3_title',
-      descKey: 'intro_p3_desc',
-      icon: Icons.schedule_rounded,
-      accentColor: Color(0xFF10B981),
+      title: 'Smart Schedules & Reminders',
+      description:
+          'Set Day & Night announcement profiles, automatic Sleep Quiet Hours, spoken Birthday & Anniversary alerts, World Clock, and Timer.',
+      assetPath: 'assets/intro/intro_3.png',
+      fallbackIcon: Icons.schedule_rounded,
+      glowColor: Color(0xFF34D399),
+      tags: [
+        _IntroTag(
+          icon: Icons.nightlight_round,
+          label: 'Quiet Hours',
+          iconColor: Color(0xFFFACC15),
+        ),
+        _IntroTag(
+          icon: Icons.public_rounded,
+          label: 'World Clock',
+          iconColor: Color(0xFF7DD3FC),
+        ),
+      ],
     ),
     _IntroSlide(
-      titleKey: 'intro_p4_title',
-      descKey: 'intro_p4_desc',
-      icon: Icons.widgets_rounded,
-      accentColor: Color(0xFFE879F9),
+      title: 'Widgets & Hands-Free Voice',
+      description:
+          'Pin translucent Small, Medium, or Large watch widgets to your home screen—hear the time with a single tap, even without opening the app.',
+      assetPath: 'assets/intro/intro_4.png',
+      fallbackIcon: Icons.widgets_rounded,
+      glowColor: Color(0xFFC084FC),
+      tags: [
+        _IntroTag(
+          icon: Icons.widgets_outlined,
+          label: 'Small • Medium • Large',
+          iconColor: Color(0xFFFACC15),
+        ),
+        _IntroTag(
+          icon: Icons.mic_rounded,
+          label: 'Voice Control',
+          iconColor: Color(0xFF7DD3FC),
+        ),
+      ],
     ),
   ];
 
@@ -170,7 +230,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Top Bar: Language Quick Switcher + Skip Button
+            // Top Bar: Language Pill Chip + Skip
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
@@ -181,18 +241,49 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  ActionChip(
+                  InkWell(
                     key: const Key('onboarding_language_chip'),
-                    avatar: Text(
-                      selectedLanguage.flag,
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                    label: Text(selectedLanguage.nativeName),
-                    onPressed: () => _openQuickLanguageSheet(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: () => _openQuickLanguageSheet(
                       context,
                       selectedLanguage,
                       localeNotifier,
                       l10n,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: colorScheme.outline),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.language_rounded,
+                            size: 16,
+                            color: colorScheme.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            selectedLanguage.englishName,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colorScheme.onSurface,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 18,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   if (!isLastPage)
@@ -207,8 +298,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       child: Text(
                         l10n.text('intro_skip'),
                         style: theme.textTheme.titleMedium?.copyWith(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w700,
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -237,16 +328,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             children: [
                               Expanded(
                                 child: Center(
-                                  child: _SlideEmblem(
+                                  child: _IntroMedallion(
                                     slide: slide,
-                                    diameter: 148,
+                                    diameter: 146,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: AppSpacing.lg),
                               Expanded(
                                 flex: 2,
-                                child: _SlideTextAndActions(
+                                child: _IntroContent(
                                   slide: slide,
                                   l10n: l10n,
                                   onTestVoice: () => ref
@@ -259,9 +350,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         : Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              _SlideEmblem(slide: slide, diameter: 176),
+                              _IntroMedallion(slide: slide, diameter: 168),
                               const SizedBox(height: AppSpacing.xl),
-                              _SlideTextAndActions(
+                              _IntroContent(
                                 slide: slide,
                                 l10n: l10n,
                                 onTestVoice: () => ref
@@ -275,7 +366,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
             ),
 
-            // Page Dots + Next / Get Started Button
+            // Bottom Pagination Dots + Primary Sky-Blue CTA Pill
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
@@ -290,11 +381,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       final bool active = idx == _currentPage;
                       return AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
-                        margin: const EdgeInsets.only(right: 8),
-                        width: active ? 26 : 10,
-                        height: 10,
+                        margin: const EdgeInsets.only(right: 6),
+                        width: active ? 22 : 7,
+                        height: 7,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(5),
+                          borderRadius: BorderRadius.circular(4),
                           color: active
                               ? colorScheme.primary
                               : colorScheme.outline,
@@ -303,10 +394,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     }),
                   ),
                   const Spacer(),
-                  FilledButton.icon(
+                  FilledButton(
                     key: const Key('onboarding_next_button'),
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(156, AppConstants.minTouchTarget),
+                      minimumSize: const Size(134, 48),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 12,
+                      ),
+                      shape: const StadiumBorder(),
                     ),
                     onPressed: () {
                       if (themeState.hapticFeedbackEnabled) {
@@ -321,15 +417,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         );
                       }
                     },
-                    icon: Icon(
-                      isLastPage
-                          ? Icons.check_circle_rounded
-                          : Icons.arrow_forward_rounded,
-                    ),
-                    label: Text(
-                      isLastPage
-                          ? l10n.text('intro_get_started')
-                          : l10n.text('intro_next'),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isLastPage) ...[
+                          const Icon(Icons.check_circle_rounded, size: 18),
+                          const SizedBox(width: 8),
+                        ],
+                        Text(
+                          isLastPage
+                              ? l10n.text('intro_get_started')
+                              : l10n.text('intro_next'),
+                        ),
+                        if (!isLastPage) ...[
+                          const SizedBox(width: 6),
+                          const Icon(Icons.arrow_forward_rounded, size: 18),
+                        ],
+                      ],
                     ),
                   ),
                 ],
@@ -342,8 +446,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-class _SlideEmblem extends StatelessWidget {
-  const _SlideEmblem({
+class _IntroMedallion extends StatelessWidget {
+  const _IntroMedallion({
     required this.slide,
     required this.diameter,
   });
@@ -360,40 +464,41 @@ class _SlideEmblem extends StatelessWidget {
       height: diameter,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: slide.accentColor.withValues(alpha: 0.14),
+        gradient: RadialGradient(
+          colors: [
+            slide.glowColor.withValues(alpha: 0.24),
+            colorScheme.surface,
+          ],
+          stops: const [0.15, 1.0],
+        ),
         border: Border.all(
-          color: slide.accentColor.withValues(alpha: 0.65),
-          width: 3.0,
+          color: colorScheme.outline,
+          width: 2.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: slide.accentColor.withValues(alpha: 0.22),
-            blurRadius: 24,
+            color: slide.glowColor.withValues(alpha: 0.16),
+            blurRadius: 32,
+            spreadRadius: 4,
           ),
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: slide.showAppLogo
-          ? Image.asset(
-              'assets/icon/app_icon.png',
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Icon(
-                slide.icon,
-                size: diameter * 0.46,
-                color: colorScheme.primary,
-              ),
-            )
-          : Icon(
-              slide.icon,
-              size: diameter * 0.46,
-              color: slide.accentColor,
-            ),
+      child: Image.asset(
+        slide.assetPath,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Icon(
+          slide.fallbackIcon,
+          size: diameter * 0.42,
+          color: slide.glowColor,
+        ),
+      ),
     );
   }
 }
 
-class _SlideTextAndActions extends StatelessWidget {
-  const _SlideTextAndActions({
+class _IntroContent extends StatelessWidget {
+  const _IntroContent({
     required this.slide,
     required this.l10n,
     required this.onTestVoice,
@@ -406,11 +511,13 @@ class _SlideTextAndActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          l10n.text(slide.titleKey),
+          slide.title,
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineMedium?.copyWith(
             fontWeight: FontWeight.w800,
@@ -418,19 +525,74 @@ class _SlideTextAndActions extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          l10n.text(slide.descKey),
+          slide.description,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            height: 1.45,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            height: 1.5,
           ),
         ),
-        if (slide.showAppLogo) ...[
-          const SizedBox(height: AppSpacing.md),
-          OutlinedButton.icon(
+        if (slide.isWelcomeSlide) ...[
+          const SizedBox(height: AppSpacing.lg),
+          InkWell(
             key: const Key('onboarding_sample_voice_button'),
-            onPressed: onTestVoice,
-            icon: const Icon(Icons.volume_up_rounded, size: 20),
-            label: Text(l10n.text('intro_test_voice')),
+            borderRadius: BorderRadius.circular(999),
+            onTap: onTestVoice,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: colorScheme.outline, width: 1.2),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.volume_up_rounded,
+                    size: 18,
+                    color: colorScheme.secondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    l10n.text('intro_test_voice'),
+                    style: theme.textTheme.labelLarge?.copyWith(fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (slide.tags.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 10,
+            runSpacing: 8,
+            children: slide.tags.map((tag) {
+              return Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: colorScheme.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: colorScheme.outline, width: 1.2),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(tag.icon, size: 15, color: tag.iconColor),
+                    const SizedBox(width: 6),
+                    Text(
+                      tag.label,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
           ),
         ],
       ],

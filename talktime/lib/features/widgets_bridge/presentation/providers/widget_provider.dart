@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -6,26 +8,21 @@ import 'package:talktime/core/localization/app_language.dart';
 import 'package:talktime/core/localization/app_localizations.dart';
 import 'package:talktime/core/providers/core_providers.dart';
 import 'package:talktime/core/providers/locale_provider.dart';
+import 'package:talktime/core/providers/theme_provider.dart';
 import 'package:talktime/core/services/storage_service.dart';
 import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
 import 'package:talktime/features/scheduler/presentation/providers/scheduler_provider.dart';
 import 'package:talktime/features/scheduler/services/announcement_scheduler_service.dart';
+import 'package:talktime/features/utilities/domain/world_clock_city.dart';
+import 'package:talktime/features/utilities/presentation/providers/utilities_provider.dart';
 import 'package:talktime/features/watch_faces/domain/watch_face_customization.dart';
 import 'package:talktime/features/watch_faces/presentation/providers/watch_face_customization_provider.dart';
 import 'package:talktime/features/widgets_bridge/domain/widget_config.dart';
-import 'package:talktime/features/widgets_bridge/services/watch_face_snapshot_exporter.dart';
 import 'package:talktime/features/widgets_bridge/services/widget_service.dart';
-
-final watchFaceSnapshotExporterProvider =
-    Provider<WatchFaceSnapshotExporter>((ref) {
-  return const WatchFaceSnapshotExporter();
-});
 
 class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
   StorageService get _storage => ref.read(storageServiceProvider);
   WidgetService get _widgetService => ref.read(widgetServiceProvider);
-  WatchFaceSnapshotExporter get _snapshotExporter =>
-      ref.read(watchFaceSnapshotExporterProvider);
 
   @override
   WidgetConfigState build() {
@@ -72,6 +69,14 @@ class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
     return '#$rgbHex';
   }
 
+  int _minuteKeyFor(DateTime dt) {
+    return dt.year * 100000000 +
+        dt.month * 1000000 +
+        dt.day * 10000 +
+        dt.hour * 60 +
+        dt.minute;
+  }
+
   Future<void> setShowDate(bool value) async {
     state = state.copyWith(showDate: value);
     await _storage.setBool(StorageKeys.widgetShowDate, value);
@@ -100,13 +105,24 @@ class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
     await _widgetService.requestPinLargeWidget();
   }
 
+  Future<void> requestPinWorldClockWidget() async {
+    await _widgetService.requestPinWorldClockWidget();
+  }
+
   Future<void> syncNow() async {
     final HomeDashboardState dashboard = ref.read(homeDashboardProvider);
     final WatchFaceCustomization customization =
         ref.read(watchFaceCustomizationProvider);
+    final ThemeSettingsState themeState = ref.read(themeSettingsProvider);
+    final List<WorldClockCity> worldCities = ref.read(worldClockProvider);
     final AppLanguage language = ref.read(localeProvider);
     final AppLocalizations l10n = AppLocalizations(language);
     final DateTime now = DateTime.now();
+
+    final bool appIsDark = themeState.themeMode == ThemeMode.dark ||
+        (themeState.themeMode == ThemeMode.system &&
+            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+                Brightness.dark);
 
     final ScheduledAnnouncementMatch? nextMatch =
         ref.read(schedulerProvider.notifier).computeNextMatch(now);
@@ -121,26 +137,23 @@ class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
       nextAnnouncementText = l10n.nextAnnouncementLabel(formattedNext);
     }
 
-    final Color accentColor =
-        customization.customAccentColor ?? const Color(0xFF38BDF8);
-    final Color dialColor =
-        customization.customDialColor ?? const Color(0xFF111827);
+    final String customAccentHex = customization.customAccentColor != null
+        ? _colorToHex(customization.customAccentColor!)
+        : '';
+    final String customDialHex = customization.customDialColor != null
+        ? _colorToHex(customization.customDialColor!)
+        : '';
 
-    final String? renderedPngPath =
-        await _snapshotExporter.exportFaceTemplatePng(
-      face: dashboard.activeWatchFace,
-      customization: customization,
-      use24HourFormat: dashboard.use24HourFormat,
-      showDate: state.showDate,
-      darkTheme: state.darkSurface,
+    final String worldCitiesJson = jsonEncode(
+      worldCities.map((c) => c.toMap()).toList(),
     );
 
     final WidgetSyncPayload payload = WidgetSyncPayload(
       watchFaceId: dashboard.activeWatchFace.id,
       watchFaceName: dashboard.activeWatchFace.name,
       isAnalog: dashboard.activeWatchFace.isAnalog,
-      accentColorHex: _colorToHex(accentColor),
-      dialColorHex: _colorToHex(dialColor),
+      accentColorHex: customAccentHex,
+      dialColorHex: customDialHex,
       use24HourFormat: dashboard.use24HourFormat,
       showDate: state.showDate,
       darkSurface: state.darkSurface,
@@ -152,7 +165,11 @@ class WidgetConfigNotifier extends Notifier<WidgetConfigState> {
       speakButtonLabel: l10n.text('speak_time_now'),
       languageCode: language.code,
       ttsLocale: language.ttsLocale,
-      renderedFacePngPath: renderedPngPath ?? '',
+      renderedFacePngPath: '',
+      renderedBackdropPngPath: '',
+      renderedMinuteKey: _minuteKeyFor(now),
+      worldClockCitiesJson: worldCitiesJson,
+      appIsDarkTheme: appIsDark,
     );
 
     await _widgetService.syncPayload(payload);
@@ -190,8 +207,16 @@ class WidgetAutoSyncCoordinator extends Notifier<void> {
       localeProvider,
       (_, _) => ref.read(widgetConfigProvider.notifier).syncNow(),
     );
+    ref.listen<ThemeMode>(
+      themeSettingsProvider.select((s) => s.themeMode),
+      (_, _) => ref.read(widgetConfigProvider.notifier).syncNow(),
+    );
     ref.listen<WatchFaceCustomization>(
       watchFaceCustomizationProvider,
+      (_, _) => ref.read(widgetConfigProvider.notifier).syncNow(),
+    );
+    ref.listen<List<WorldClockCity>>(
+      worldClockProvider,
       (_, _) => ref.read(widgetConfigProvider.notifier).syncNow(),
     );
   }

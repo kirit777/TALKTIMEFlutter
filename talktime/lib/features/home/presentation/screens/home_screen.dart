@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:talktime/core/constants/app_constants.dart';
@@ -6,260 +7,416 @@ import 'package:talktime/core/localization/app_localizations.dart';
 import 'package:talktime/core/providers/locale_provider.dart';
 import 'package:talktime/core/providers/theme_provider.dart';
 import 'package:talktime/core/theme/app_spacing.dart';
-import 'package:talktime/core/widgets/liquid_glass_button.dart';
+import 'package:talktime/features/clock_engine/domain/clock_snapshot.dart';
+import 'package:talktime/features/clock_engine/presentation/providers/clock_engine_provider.dart';
 import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
-import 'package:talktime/features/home/presentation/widgets/hero_clock_card.dart';
-import 'package:talktime/features/home/presentation/widgets/watch_face_slider_overlay.dart';
 import 'package:talktime/features/watch_faces/domain/watch_face_customization.dart';
+import 'package:talktime/features/watch_faces/domain/watch_face_descriptor.dart';
 import 'package:talktime/features/watch_faces/presentation/providers/wallpaper_provider.dart';
 import 'package:talktime/features/watch_faces/presentation/providers/watch_face_customization_provider.dart';
-import 'package:talktime/features/watch_faces/presentation/widgets/wallpaper_picker_sheet.dart';
+import 'package:talktime/features/watch_faces/widgets/live_watch_face_view.dart';
 
-class HomeScreen extends ConsumerStatefulWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  bool _showFaceSlider = false;
-
-  void _openWallpaperSheet() {
+  void _showQuickWatchFaceSlider(
+    BuildContext context,
+    WatchFaceDescriptor activeFace,
+    HomeDashboardNotifier dashboardNotifier,
+    AppLocalizations l10n,
+  ) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (_) => const WallpaperPickerSheet(),
+      builder: (sheetContext) {
+        final ThemeData theme = Theme.of(sheetContext);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      l10n.text('watch_faces'),
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        context.push(AppConstants.watchFacesRoute);
+                      },
+                      child: Text(l10n.text('all_faces')),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                SizedBox(
+                  height: 64,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: WatchFaceDescriptor.allFaces.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, index) {
+                      final WatchFaceDescriptor face =
+                          WatchFaceDescriptor.allFaces[index];
+                      final bool selected = face.id == activeFace.id;
+                      return ChoiceChip(
+                        avatar: Icon(
+                          face.isAnalog
+                              ? Icons.watch_rounded
+                              : Icons.access_time_filled_rounded,
+                          size: 16,
+                        ),
+                        label: Text(face.name),
+                        selected: selected,
+                        onSelected: (_) {
+                          dashboardNotifier.selectWatchFace(face);
+                          Navigator.of(sheetContext).pop();
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
-  void _cycleThemeMode(
-    ThemeSettingsState themeState,
-    ThemeSettingsNotifier themeNotifier,
-  ) {
-    final ThemeMode nextMode;
-    switch (themeState.themeMode) {
-      case ThemeMode.system:
-        nextMode = ThemeMode.light;
-        break;
-      case ThemeMode.light:
-        nextMode = ThemeMode.dark;
-        break;
-      case ThemeMode.dark:
-        nextMode = ThemeMode.system;
-        break;
-    }
-    themeNotifier.setThemeMode(nextMode);
-  }
-
-  IconData _themeIconFor(ThemeMode mode) {
-    switch (mode) {
-      case ThemeMode.light:
-        return Icons.light_mode_rounded;
-      case ThemeMode.dark:
-        return Icons.dark_mode_rounded;
-      case ThemeMode.system:
-        return Icons.brightness_auto_rounded;
-    }
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final ThemeSettingsState themeState = ref.watch(themeSettingsProvider);
-    final ThemeSettingsNotifier themeNotifier =
-        ref.read(themeSettingsProvider.notifier);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DateTime now = ref.watch(liveClockProvider);
     final HomeDashboardState dashboardState = ref.watch(homeDashboardProvider);
     final HomeDashboardNotifier dashboardNotifier =
         ref.read(homeDashboardProvider.notifier);
     final WatchFaceCustomization customization =
         ref.watch(watchFaceCustomizationProvider);
+    final ThemeSettingsState themeState = ref.watch(themeSettingsProvider);
     final WallpaperState wallpaperState = ref.watch(wallpaperProvider);
-    final DateTime now = ref.watch(liveClockProvider);
+    final clockService = ref.read(clockServiceProvider);
     final AppLocalizations l10n = ref.watch(l10nProvider);
 
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
-    final bool hasWallpaper =
-        wallpaperState.enabled && wallpaperState.selectedImageUrl.isNotEmpty;
     final bool isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
+
+    final ClockSnapshot snapshot = clockService.buildSnapshot(
+      timestamp: now,
+      use24HourFormat: dashboardState.use24HourFormat,
+      showSeconds: dashboardState.showSeconds,
+      showDate: dashboardState.showDate,
+      watchFaceName: dashboardState.activeWatchFace.name,
+    );
+
+    final String activeWallpaperUrl = wallpaperState.selectedImageUrl;
+    final bool hasWallpaper =
+        wallpaperState.enabled && activeWallpaperUrl.isNotEmpty;
 
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Layer 1: Full-Bleed Internet Wallpaper or Horological Gradient
           if (hasWallpaper) ...[
             Image.network(
-              wallpaperState.selectedImageUrl,
+              activeWallpaperUrl,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      colorScheme.surface,
-                      theme.scaffoldBackgroundColor,
-                    ],
-                  ),
-                ),
-              ),
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
             Container(
               color: Colors.black.withValues(alpha: wallpaperState.scrimOpacity),
             ),
-          ] else
-            Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment.center,
-                  radius: 1.15,
-                  colors: [
-                    colorScheme.surface,
-                    theme.scaffoldBackgroundColor,
-                  ],
-                ),
-              ),
-            ),
-
-          // Layer 2: Full-Screen Edge-to-Edge Watch Face (Tap to Speak, Long-Press for Faces)
+          ],
           SafeArea(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                isLandscape ? AppSpacing.xs : 64.0,
-                AppSpacing.md,
-                isLandscape ? AppSpacing.xs : 76.0,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
               ),
-              child: HeroClockCard(
-                key: const Key('hero_clock_card'),
-                now: now,
-                dashboardState: dashboardState,
-                customization: customization,
-                l10n: l10n,
-                hapticEnabled: themeState.hapticFeedbackEnabled,
-                hasWallpaperBackground: hasWallpaper,
-                isLandscape: isLandscape,
-                onTapClock: () => dashboardNotifier.speakCurrentTime(now),
-                onLongPressClock: () {
-                  setState(() {
-                    _showFaceSlider = true;
-                  });
-                },
-              ),
-            ),
-          ),
-
-          // Layer 3: Top-Right Liquid Glass Action Icons (Theme, Background Image, Settings)
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    LiquidGlassIconButton(
-                      key: const Key('home_theme_toggle_button'),
-                      icon: _themeIconFor(themeState.themeMode),
-                      tooltip: l10n.text('switch_theme'),
-                      isDarkBackground: hasWallpaper,
-                      enableHaptics: themeState.hapticFeedbackEnabled,
-                      onPressed: () =>
-                          _cycleThemeMode(themeState, themeNotifier),
-                    ),
-                    const SizedBox(width: 10),
-                    LiquidGlassIconButton(
-                      key: const Key('home_wallpaper_button'),
-                      icon: Icons.wallpaper_rounded,
-                      tooltip: l10n.text('background_photo'),
-                      isDarkBackground: hasWallpaper,
-                      enableHaptics: themeState.hapticFeedbackEnabled,
-                      onPressed: _openWallpaperSheet,
-                    ),
-                    const SizedBox(width: 10),
-                    LiquidGlassIconButton(
-                      key: const Key('home_settings_button'),
-                      icon: Icons.settings_rounded,
-                      tooltip: l10n.text('settings'),
-                      isDarkBackground: hasWallpaper,
-                      enableHaptics: themeState.hapticFeedbackEnabled,
-                      onPressed: () => context.push(AppConstants.settingsRoute),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Layer 4: Bottom Liquid Glass Icon-Only Buttons (Watch Faces & Features)
-          if (!_showFaceSlider)
-            SafeArea(
-              child: Align(
-                alignment: isLandscape
-                    ? Alignment.bottomRight
-                    : Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Row(
-                    mainAxisSize:
-                        isLandscape ? MainAxisSize.min : MainAxisSize.max,
-                    mainAxisAlignment: MainAxisAlignment.center,
+              child: Column(
+                children: [
+                  // 1. Minimal Top Bar
+                  Row(
                     children: [
-                      LiquidGlassIconButton(
-                        key: const Key('open_watch_faces_button'),
-                        icon: Icons.watch_rounded,
-                        tooltip: l10n.text('watch_faces'),
-                        isDarkBackground: hasWallpaper,
-                        enableHaptics: themeState.hapticFeedbackEnabled,
-                        isPill: true,
-                        pillWidth: isLandscape ? 64.0 : 88.0,
-                        size: 54.0,
-                        iconSize: 26.0,
-                        onPressed: () =>
-                            context.push(AppConstants.watchFacesRoute),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => dashboardNotifier.speakCurrentTime(now),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colorScheme.surface,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: colorScheme.outline,
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.volume_up_rounded,
+                                size: 17,
+                                color: colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                l10n.text('app_title'),
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 16),
-                      LiquidGlassIconButton(
-                        key: const Key('open_features_hub_button'),
+                      const Spacer(),
+                      _TopCircleAction(
+                        tooltip: l10n.text('talking_clock_active'),
+                        icon: dashboardState.talkingClockEnabled
+                            ? Icons.volume_up_outlined
+                            : Icons.volume_off_outlined,
+                        iconColor: dashboardState.talkingClockEnabled
+                            ? colorScheme.onSurface
+                            : colorScheme.onSurfaceVariant,
+                        onTap: () => dashboardNotifier.toggleTalkingClock(
+                          !dashboardState.talkingClockEnabled,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _TopCircleAction(
+                        tooltip: l10n.text('watch_faces'),
                         icon: Icons.grid_view_rounded,
-                        tooltip: l10n.text('features'),
-                        isDarkBackground: hasWallpaper,
-                        enableHaptics: themeState.hapticFeedbackEnabled,
-                        isPill: true,
-                        pillWidth: isLandscape ? 64.0 : 88.0,
-                        size: 54.0,
-                        iconSize: 26.0,
-                        onPressed: () =>
-                            context.push(AppConstants.featuresHubRoute),
+                        iconColor: colorScheme.onSurface,
+                        onTap: () => context.push(AppConstants.watchFacesRoute),
+                      ),
+                      const SizedBox(width: 8),
+                      _TopCircleAction(
+                        key: const Key('home_settings_button'),
+                        tooltip: l10n.text('settings'),
+                        icon: Icons.settings_outlined,
+                        iconColor: colorScheme.onSurface,
+                        onTap: () => context.push(AppConstants.settingsRoute),
                       ),
                     ],
                   ),
-                ),
-              ),
-            ),
 
-          // Layer 5: Long-Press Watch Face Slider Overlay
-          if (_showFaceSlider)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: WatchFaceSliderOverlay(
-                activeFace: dashboardState.activeWatchFace,
-                l10n: l10n,
-                hapticEnabled: themeState.hapticFeedbackEnabled,
-                onSelectFace: dashboardNotifier.selectWatchFace,
-                onOpenWallpaperPicker: _openWallpaperSheet,
-                onClose: () {
-                  setState(() {
-                    _showFaceSlider = false;
-                  });
-                },
+                  // 2. Hero Live Watch Face Dial (80 Watch Faces)
+                  Expanded(
+                    child: Center(
+                      child: GestureDetector(
+                        key: const Key('hero_clock_card'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          if (themeState.hapticFeedbackEnabled) {
+                            HapticFeedback.mediumImpact();
+                          }
+                          dashboardNotifier.speakCurrentTime(now);
+                        },
+                        onLongPress: () {
+                          if (themeState.hapticFeedbackEnabled) {
+                            HapticFeedback.heavyImpact();
+                          }
+                          _showQuickWatchFaceSlider(
+                            context,
+                            dashboardState.activeWatchFace,
+                            dashboardNotifier,
+                            l10n,
+                          );
+                        },
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final double maxSide = isLandscape
+                                ? (constraints.maxHeight * 0.72)
+                                    .clamp(160.0, 260.0)
+                                : (constraints.maxWidth * 0.76)
+                                    .clamp(210.0, 300.0);
+
+                            return SingleChildScrollView(
+                              physics: const NeverScrollableScrollPhysics(),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  LiveWatchFaceView(
+                                    snapshot: snapshot,
+                                    face: dashboardState.activeWatchFace,
+                                    dialDiameter: maxSide,
+                                    isFullScreen: true,
+                                    customization: customization,
+                                  ),
+                                  if (dashboardState.showDate) ...[
+                                    const SizedBox(height: AppSpacing.md),
+                                    Text(
+                                      '${snapshot.weekdayText}, ${snapshot.dateText}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          theme.textTheme.titleMedium?.copyWith(
+                                        color: hasWallpaper
+                                            ? Colors.white
+                                            : colorScheme.onSurface,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    dashboardState.isSpeaking
+                                        ? l10n.text('speaking')
+                                        : 'Tap dial to hear the time spoken aloud',
+                                    style:
+                                        theme.textTheme.labelMedium?.copyWith(
+                                      color: dashboardState.isSpeaking
+                                          ? colorScheme.primary
+                                          : colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // 3. Bottom Two Stadium Pills (Watch Faces + Tools)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _BottomNavPill(
+                            key: const Key('open_watch_faces_button'),
+                            icon: Icons.watch_rounded,
+                            iconColor: colorScheme.secondary,
+                            label: l10n.text('watch_faces'),
+                            onTap: () =>
+                                context.push(AppConstants.watchFacesRoute),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: _BottomNavPill(
+                            key: const Key('open_features_hub_button'),
+                            icon: Icons.grid_view_rounded,
+                            iconColor: colorScheme.primary,
+                            label: 'Tools',
+                            onTap: () =>
+                                context.push(AppConstants.featuresHubRoute),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _TopCircleAction extends StatelessWidget {
+  const _TopCircleAction({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    required this.iconColor,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final Color iconColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: colorScheme.surface,
+            border: Border.all(color: colorScheme.outline, width: 1.2),
+          ),
+          child: Icon(icon, size: 19, color: iconColor),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavPill extends StatelessWidget {
+  const _BottomNavPill({
+    super.key,
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: Container(
+        height: 50,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: colorScheme.outline, width: 1.2),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 18, color: iconColor),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelLarge?.copyWith(fontSize: 14.5),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

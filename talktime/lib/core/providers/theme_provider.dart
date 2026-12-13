@@ -30,27 +30,59 @@ class ThemeSettingsNotifier extends Notifier<ThemeSettingsState> {
 
   @override
   ThemeSettingsState build() {
-    final String savedMode = _storage.getString(
+    final String storedMode = _storage.getString(
       StorageKeys.themeMode,
-      defaultValue: ThemeMode.system.name,
+      defaultValue: 'dark',
     );
-    final ThemeMode parsedMode = ThemeMode.values.firstWhere(
-      (mode) => mode.name == savedMode,
-      orElse: () => ThemeMode.system,
+    final bool haptics = _storage.getBool(
+      StorageKeys.hapticFeedbackEnabled,
+      defaultValue: true,
     );
 
     return ThemeSettingsState(
-      themeMode: parsedMode,
-      hapticFeedbackEnabled: _storage.getBool(
-        StorageKeys.hapticFeedbackEnabled,
-        defaultValue: true,
-      ),
+      themeMode: _parseThemeMode(storedMode),
+      hapticFeedbackEnabled: haptics,
     );
+  }
+
+  ThemeMode _parseThemeMode(String raw) {
+    switch (raw) {
+      case 'light':
+        return ThemeMode.light;
+      case 'system':
+        return ThemeMode.system;
+      case 'dark':
+      default:
+        return ThemeMode.dark;
+    }
+  }
+
+  String _serializeThemeMode(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.light:
+        return 'light';
+      case ThemeMode.system:
+        return 'system';
+      case ThemeMode.dark:
+        return 'dark';
+    }
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
     state = state.copyWith(themeMode: mode);
-    await _storage.setString(StorageKeys.themeMode, mode.name);
+    await _storage.setString(
+      StorageKeys.themeMode,
+      _serializeThemeMode(mode),
+    );
+  }
+
+  Future<void> cycleThemeMode() async {
+    final ThemeMode next = switch (state.themeMode) {
+      ThemeMode.dark => ThemeMode.light,
+      ThemeMode.light => ThemeMode.system,
+      ThemeMode.system => ThemeMode.dark,
+    };
+    await setThemeMode(next);
   }
 
   Future<void> setHapticFeedback(bool enabled) async {

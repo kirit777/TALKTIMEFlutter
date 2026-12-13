@@ -8,7 +8,6 @@ import 'package:talktime/core/localization/app_localizations.dart';
 import 'package:talktime/core/providers/locale_provider.dart';
 import 'package:talktime/core/providers/theme_provider.dart';
 import 'package:talktime/core/theme/app_spacing.dart';
-import 'package:talktime/core/widgets/accessible_action_button.dart';
 import 'package:talktime/core/widgets/accessible_card.dart';
 import 'package:talktime/features/home/presentation/providers/home_dashboard_provider.dart';
 import 'package:talktime/features/reminders/presentation/providers/reminders_provider.dart';
@@ -48,7 +47,7 @@ class FeaturesHubScreen extends ConsumerWidget {
           ? DateFormat('HH:mm').format(nextMatch.fireTime)
           : DateFormat('h:mm a').format(nextMatch.fireTime);
       nextAnnouncementText =
-          '${l10n.nextAnnouncementLabel(formattedNext)} (${nextMatch.schedule.name})';
+          'Next at $formattedNext • ${nextMatch.schedule.name}';
     }
 
     return Scaffold(
@@ -62,7 +61,7 @@ class FeaturesHubScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            // 1. Talking Clock & Background Engine Card
+            // 1. Talking Clock & Background Voice Engine Card
             AccessibleCard(
               enableHaptics: themeState.hapticFeedbackEnabled,
               child: Column(
@@ -74,10 +73,8 @@ class FeaturesHubScreen extends ConsumerWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: dashboardState.talkingClockEnabled
-                              ? colorScheme.primary.withValues(alpha: 0.16)
-                              : colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
+                          shape: BoxShape.circle,
+                          color: colorScheme.surfaceContainerHighest,
                         ),
                         child: Icon(
                           dashboardState.talkingClockEnabled
@@ -86,6 +83,7 @@ class FeaturesHubScreen extends ConsumerWidget {
                           color: dashboardState.talkingClockEnabled
                               ? colorScheme.primary
                               : colorScheme.onSurfaceVariant,
+                          size: 22,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
@@ -97,7 +95,9 @@ class FeaturesHubScreen extends ConsumerWidget {
                               dashboardState.talkingClockEnabled
                                   ? l10n.text('talking_clock_active')
                                   : l10n.text('talking_clock_off'),
-                              style: theme.textTheme.titleLarge,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -126,7 +126,9 @@ class FeaturesHubScreen extends ConsumerWidget {
                   const Divider(),
                   Text(
                     l10n.text('background_service_title'),
-                    style: theme.textTheme.titleMedium,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -134,109 +136,134 @@ class FeaturesHubScreen extends ConsumerWidget {
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  AccessibleActionButton(
-                    label: l10n.text('battery_opt_button'),
-                    icon: Icons.battery_saver_rounded,
-                    isPrimary: false,
-                    enableHaptics: themeState.hapticFeedbackEnabled,
-                    onPressed: bgService.requestUnrestrictedBattery,
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 48),
+                        backgroundColor: colorScheme.surfaceContainerHighest,
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: bgService.requestUnrestrictedBattery,
+                      icon: Icon(
+                        Icons.battery_saver_rounded,
+                        size: 18,
+                        color: colorScheme.primary,
+                      ),
+                      label: Text(
+                        l10n.text('battery_opt_button'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm + 4),
 
-            // 2. Announcement Schedule & Quiet Hours
+            // 2. Announcement Schedule
             _FeatureNavCard(
               key: const Key('open_scheduler_card'),
               icon: Icons.record_voice_over_rounded,
-              accentColor: colorScheme.primary,
+              iconColor: colorScheme.primary,
               title: l10n.text('schedule_title'),
               subtitle:
                   '${schedulerState.schedules.where((s) => s.enabled).length} active profiles • ${l10n.text('quiet_hours')}',
               hapticEnabled: themeState.hapticFeedbackEnabled,
               onTap: () => context.push(AppConstants.schedulerRoute),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm + 4),
 
             // 3. Announcement History
             _FeatureNavCard(
               key: const Key('open_history_card'),
               icon: Icons.history_rounded,
-              accentColor: colorScheme.primary,
+              iconColor: colorScheme.onSurfaceVariant,
               title: l10n.text('announcement_history'),
               subtitle:
                   '${l10n.text('announcement_history_desc')} (${schedulerState.history.length})',
               hapticEnabled: themeState.hapticFeedbackEnabled,
               onTap: () => context.push(AppConstants.announcementHistoryRoute),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm + 4),
 
             // 4. Voice & Speech Studio
             _FeatureNavCard(
               key: const Key('open_voice_studio_card'),
               icon: Icons.spatial_audio_off_rounded,
-              accentColor: colorScheme.primary,
+              iconColor: colorScheme.secondary,
               title: l10n.text('voice_studio_title'),
               subtitle: l10n.text('voice_studio_subtitle'),
               hapticEnabled: themeState.hapticFeedbackEnabled,
               onTap: () => context.push(AppConstants.voiceSettingsRoute),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm + 4),
 
-            // 5. Optional Voice Control
+            // 5. Voice Control (Optional)
             _FeatureNavCard(
               key: const Key('open_voice_control_card'),
               icon: Icons.mic_rounded,
-              accentColor: colorScheme.primary,
+              iconColor: colorScheme.primary,
               title: l10n.text('voice_control_title'),
               subtitle: l10n.text('voice_control_subtitle'),
               hapticEnabled: themeState.hapticFeedbackEnabled,
               onTap: () => context.push(AppConstants.voiceControlRoute),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm + 4),
 
-            // 6. Watch Face Gallery (80 Faces)
+            // 6. World Clock, Stopwatch & Timer
             _FeatureNavCard(
-              icon: Icons.watch_rounded,
-              accentColor: colorScheme.primary,
-              title: l10n.text('watch_faces'),
-              subtitle:
-                  '40 Analog + 40 Digital • ${dashboardState.activeWatchFace.name}',
+              icon: Icons.timer_rounded,
+              iconColor: colorScheme.secondary,
+              title: l10n.text('utilities_title'),
+              subtitle: l10n.text('utilities_subtitle'),
               hapticEnabled: themeState.hapticFeedbackEnabled,
-              onTap: () => context.push(AppConstants.watchFacesRoute),
+              onTap: () => context.push(AppConstants.utilitiesRoute),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm + 4),
 
-            // 7. Native Home Screen Widgets
+            // 7. Home Screen Widgets
             _FeatureNavCard(
               key: const Key('open_widgets_card'),
               icon: Icons.widgets_rounded,
-              accentColor: colorScheme.primary,
+              iconColor: colorScheme.primary,
               title: l10n.text('widgets_title'),
               subtitle: l10n.text('widgets_subtitle'),
               hapticEnabled: themeState.hapticFeedbackEnabled,
               onTap: () => context.push(AppConstants.widgetsRoute),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm + 4),
 
             // 8. Birthday & Date Reminders
             _FeatureNavCard(
               key: const Key('open_reminders_card'),
               icon: Icons.cake_rounded,
-              accentColor: colorScheme.secondary,
+              iconColor: colorScheme.secondary,
               title: l10n.text('reminders_title'),
               subtitle:
                   '${l10n.text('reminders_subtitle')} (${reminders.length})',
               hapticEnabled: themeState.hapticFeedbackEnabled,
               onTap: () => context.push(AppConstants.remindersRoute),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm + 4),
 
-            // 9. Clock Background Photo
+            // 9. Watch Faces Gallery
+            _FeatureNavCard(
+              icon: Icons.watch_rounded,
+              iconColor: colorScheme.secondary,
+              title: l10n.text('watch_faces'),
+              subtitle:
+                  '40 Analog + 40 Digital • ${dashboardState.activeWatchFace.name}',
+              hapticEnabled: themeState.hapticFeedbackEnabled,
+              onTap: () => context.push(AppConstants.watchFacesRoute),
+            ),
+            const SizedBox(height: AppSpacing.sm + 4),
+
+            // 10. Clock Background Photo
             _FeatureNavCard(
               icon: Icons.wallpaper_rounded,
-              accentColor: colorScheme.primary,
+              iconColor: colorScheme.primary,
               title: l10n.text('background_photo'),
               subtitle: l10n.text('background_photo_desc'),
               hapticEnabled: themeState.hapticFeedbackEnabled,
@@ -248,23 +275,12 @@ class FeaturesHubScreen extends ConsumerWidget {
                 );
               },
             ),
-            const SizedBox(height: AppSpacing.md),
-
-            // 10. World Clock, Stopwatch & Timer
-            _FeatureNavCard(
-              icon: Icons.timer_rounded,
-              accentColor: colorScheme.primary,
-              title: l10n.text('utilities_title'),
-              subtitle: l10n.text('utilities_subtitle'),
-              hapticEnabled: themeState.hapticFeedbackEnabled,
-              onTap: () => context.push(AppConstants.utilitiesRoute),
-            ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm + 4),
 
             // 11. Settings & Languages
             _FeatureNavCard(
               icon: Icons.settings_rounded,
-              accentColor: colorScheme.primary,
+              iconColor: colorScheme.onSurfaceVariant,
               title: l10n.text('settings'),
               subtitle: l10n.text('language_section'),
               hapticEnabled: themeState.hapticFeedbackEnabled,
@@ -281,7 +297,7 @@ class _FeatureNavCard extends StatelessWidget {
   const _FeatureNavCard({
     super.key,
     required this.icon,
-    required this.accentColor,
+    required this.iconColor,
     required this.title,
     required this.subtitle,
     required this.hapticEnabled,
@@ -289,7 +305,7 @@ class _FeatureNavCard extends StatelessWidget {
   });
 
   final IconData icon;
-  final Color accentColor;
+  final Color iconColor;
   final String title;
   final String subtitle;
   final bool hapticEnabled;
@@ -304,23 +320,29 @@ class _FeatureNavCard extends StatelessWidget {
       onTap: onTap,
       enableHaptics: hapticEnabled,
       semanticLabel: '$title. $subtitle',
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
-              color: accentColor.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
+              shape: BoxShape.circle,
+              color: colorScheme.surfaceContainerHighest,
             ),
-            child: Icon(icon, color: accentColor, size: 24),
+            child: Icon(icon, color: iconColor, size: 20),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: theme.textTheme.titleMedium),
+                Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(subtitle, style: theme.textTheme.bodyMedium),
               ],

@@ -10,10 +10,6 @@ import android.content.Intent
 import android.os.Build
 import java.util.Calendar
 
-/**
- * Keeps placed Android Home Screen widgets updated at every minute boundary
- * while at least one TalkTime widget is active on the launcher.
- */
 class WidgetMinuteTickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!hasActiveWidgets(context)) {
@@ -32,7 +28,8 @@ class WidgetMinuteTickReceiver : BroadcastReceiver() {
             val small = manager.getAppWidgetIds(ComponentName(context, TalkTimeSmallWidgetProvider::class.java))
             val medium = manager.getAppWidgetIds(ComponentName(context, TalkTimeMediumWidgetProvider::class.java))
             val large = manager.getAppWidgetIds(ComponentName(context, TalkTimeLargeWidgetProvider::class.java))
-            return small.isNotEmpty() || medium.isNotEmpty() || large.isNotEmpty()
+            val world = manager.getAppWidgetIds(ComponentName(context, TalkTimeWorldClockWidgetProvider::class.java))
+            return small.isNotEmpty() || medium.isNotEmpty() || large.isNotEmpty() || world.isNotEmpty()
         }
 
         fun scheduleNextMinuteTick(context: Context) {

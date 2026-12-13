@@ -70,12 +70,10 @@ class MainActivity : FlutterActivity() {
                             .putInt(TalkingClockAlarmReceiver.KEY_QUIET_END_MIN, quietEnd)
                             .apply()
 
-                        val serviceIntent = Intent(this, TalkingClockBackgroundService::class.java)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            startForegroundService(serviceIntent)
-                        } else {
-                            startService(serviceIntent)
-                        }
+                        // Do NOT keep a persistent foreground service running while idle.
+                        // Schedule the next exact alarm; TalkingClockBackgroundService starts
+                        // only when an announcement is due and stops immediately after speaking.
+                        stopService(Intent(this, TalkingClockBackgroundService::class.java))
                         TalkingClockAlarmReceiver.scheduleNextAlarm(
                             this,
                             interval,

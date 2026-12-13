@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:talktime/core/localization/app_localizations.dart';
 import 'package:talktime/core/providers/locale_provider.dart';
@@ -27,7 +28,7 @@ class _WatchFacesScreenState extends ConsumerState<WatchFacesScreen> {
   _WatchFaceFilter _filter = _WatchFaceFilter.all;
   String _searchQuery = '';
 
-  void _openCustomizer() {
+  void _openCustomizer(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -38,7 +39,7 @@ class _WatchFacesScreenState extends ConsumerState<WatchFacesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeSettingsState themeState = ref.watch(themeSettingsProvider);
+    final DateTime now = ref.watch(liveClockProvider);
     final HomeDashboardState dashboardState = ref.watch(homeDashboardProvider);
     final HomeDashboardNotifier dashboardNotifier =
         ref.read(homeDashboardProvider.notifier);
@@ -46,27 +47,25 @@ class _WatchFacesScreenState extends ConsumerState<WatchFacesScreen> {
         ref.watch(watchFaceCustomizationProvider);
     final WatchFaceCustomizationNotifier customNotifier =
         ref.read(watchFaceCustomizationProvider.notifier);
-    final DateTime now = ref.watch(liveClockProvider);
+    final ThemeSettingsState themeState = ref.watch(themeSettingsProvider);
     final clockService = ref.read(clockServiceProvider);
     final AppLocalizations l10n = ref.watch(l10nProvider);
-
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
 
-    final List<WatchFaceDescriptor> filteredFaces =
+    final List<WatchFaceDescriptor> faces =
         WatchFaceDescriptor.allFaces.where((face) {
-      if (_filter == _WatchFaceFilter.favorites &&
-          !customization.isFavorite(face.id)) {
-        return false;
-      }
-      if (_filter == _WatchFaceFilter.analog && !face.isAnalog) return false;
-      if (_filter == _WatchFaceFilter.digital && face.isAnalog) return false;
-      if (_searchQuery.isNotEmpty) {
-        final String q = _searchQuery.toLowerCase();
-        return face.name.toLowerCase().contains(q) ||
-            face.description.toLowerCase().contains(q);
-      }
-      return true;
+      final bool matchesTab = switch (_filter) {
+        _WatchFaceFilter.all => true,
+        _WatchFaceFilter.favorites => customization.isFavorite(face.id),
+        _WatchFaceFilter.analog => face.isAnalog,
+        _WatchFaceFilter.digital => !face.isAnalog,
+      };
+      if (!matchesTab) return false;
+      if (_searchQuery.isEmpty) return true;
+      final String q = _searchQuery.toLowerCase();
+      return face.name.toLowerCase().contains(q) ||
+          face.description.toLowerCase().contains(q);
     }).toList();
 
     return Scaffold(
@@ -82,11 +81,24 @@ class _WatchFacesScreenState extends ConsumerState<WatchFacesScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.sm),
-            child: FilledButton.tonalIcon(
+            child: FilledButton.icon(
               key: const Key('open_customizer_studio_button'),
-              onPressed: _openCustomizer,
-              icon: const Icon(Icons.palette_rounded, size: 18),
-              label: Text(l10n.text('customize_face')),
+              style: FilledButton.styleFrom(
+                backgroundColor: colorScheme.secondary,
+                foregroundColor: const Color(0xFF0E1117),
+                minimumSize: const Size(0, 38),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                shape: const StadiumBorder(),
+              ),
+              onPressed: () => _openCustomizer(context),
+              icon: const Icon(Icons.palette_rounded, size: 17),
+              label: const Text(
+                'Customize',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+              ),
             ),
           ),
         ],
@@ -94,6 +106,7 @@ class _WatchFacesScreenState extends ConsumerState<WatchFacesScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // Search Bar
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
@@ -101,77 +114,76 @@ class _WatchFacesScreenState extends ConsumerState<WatchFacesScreen> {
                 AppSpacing.md,
                 AppSpacing.sm,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: TextField(
+                key: const Key('watch_face_search_input'),
+                decoration: InputDecoration(
+                  hintText: l10n.text('search_faces'),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          onPressed: () => setState(() => _searchQuery = ''),
+                          icon: const Icon(Icons.clear_rounded, size: 18),
+                        )
+                      : null,
+                ),
+                onChanged: (value) =>
+                    setState(() => _searchQuery = value.trim()),
+              ),
+            ),
+
+            // Filter Pills (Warm Gold Active Pill)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: Row(
                 children: [
-                  TextField(
-                    key: const Key('watch_face_search_input'),
-                    decoration: InputDecoration(
-                      hintText: l10n.text('search_faces'),
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      filled: true,
-                      fillColor: colorScheme.surface,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: colorScheme.outline),
-                      ),
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        _searchQuery = value.trim();
-                      });
-                    },
+                  ChoiceChip(
+                    label: Text(l10n.text('all_faces')),
+                    selected: _filter == _WatchFaceFilter.all,
+                    onSelected: (_) =>
+                        setState(() => _filter = _WatchFaceFilter.all),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _FilterPill(
-                          label: l10n.text('all_faces'),
-                          selected: _filter == _WatchFaceFilter.all,
-                          onTap: () =>
-                              setState(() => _filter = _WatchFaceFilter.all),
-                        ),
-                        const SizedBox(width: 8),
-                        _FilterPill(
-                          label:
-                              '${l10n.text('favorites')} (${customization.favoriteIds.length})',
-                          selected: _filter == _WatchFaceFilter.favorites,
-                          onTap: () => setState(
-                            () => _filter = _WatchFaceFilter.favorites,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _FilterPill(
-                          label: l10n.text('analog_faces'),
-                          selected: _filter == _WatchFaceFilter.analog,
-                          onTap: () =>
-                              setState(() => _filter = _WatchFaceFilter.analog),
-                        ),
-                        const SizedBox(width: 8),
-                        _FilterPill(
-                          label: l10n.text('digital_faces'),
-                          selected: _filter == _WatchFaceFilter.digital,
-                          onTap: () => setState(
-                            () => _filter = _WatchFaceFilter.digital,
-                          ),
-                        ),
-                      ],
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text(
+                      '${l10n.text('favorites')} (${customization.favoriteIds.length})',
                     ),
+                    selected: _filter == _WatchFaceFilter.favorites,
+                    onSelected: (_) =>
+                        setState(() => _filter = _WatchFaceFilter.favorites),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text(l10n.text('analog_faces')),
+                    selected: _filter == _WatchFaceFilter.analog,
+                    onSelected: (_) =>
+                        setState(() => _filter = _WatchFaceFilter.analog),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text(l10n.text('digital_faces')),
+                    selected: _filter == _WatchFaceFilter.digital,
+                    onSelected: (_) =>
+                        setState(() => _filter = _WatchFaceFilter.digital),
                   ),
                 ],
               ),
             ),
+            const SizedBox(height: AppSpacing.sm),
+
+            // Watch Face Cards Grid/List
             Expanded(
-              child: ListView.builder(
+              child: ListView.separated(
                 padding: const EdgeInsets.all(AppSpacing.md),
-                itemCount: filteredFaces.length,
+                itemCount: faces.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: AppSpacing.md),
                 itemBuilder: (context, index) {
-                  final WatchFaceDescriptor face = filteredFaces[index];
+                  final WatchFaceDescriptor face = faces[index];
                   final bool isSelected =
-                      dashboardState.activeWatchFace.id == face.id;
+                      face.id == dashboardState.activeWatchFaceId;
                   final bool isFav = customization.isFavorite(face.id);
+
                   final ClockSnapshot snapshot = clockService.buildSnapshot(
                     timestamp: now,
                     use24HourFormat: dashboardState.use24HourFormat,
@@ -180,88 +192,95 @@ class _WatchFacesScreenState extends ConsumerState<WatchFacesScreen> {
                     watchFaceName: face.name,
                   );
 
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: AccessibleCard(
-                      enableHaptics: themeState.hapticFeedbackEnabled,
-                      semanticLabel:
-                          '${face.name}. ${face.description}. ${isSelected ? 'Selected' : 'Tap to select'}',
-                      onTap: () => dashboardNotifier.selectWatchFace(face),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            face.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: theme.textTheme.titleLarge,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Chip(
-                                          visualDensity: VisualDensity.compact,
-                                          label: Text(
-                                            face.isAnalog
-                                                ? 'Analog'
-                                                : 'Digital',
-                                            style: theme.textTheme.labelMedium,
-                                          ),
-                                        ),
-                                      ],
+                  return AccessibleCard(
+                    enableHaptics: themeState.hapticFeedbackEnabled,
+                    semanticLabel:
+                        '${face.name}. ${face.description}. ${isSelected ? 'Currently selected.' : 'Tap to activate.'}',
+                    onTap: () {
+                      dashboardNotifier.selectWatchFace(face);
+                      if (themeState.hapticFeedbackEnabled) {
+                        HapticFeedback.mediumImpact();
+                      }
+                      Navigator.of(context).pop();
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      face.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      face.description,
-                                      style: theme.textTheme.bodyMedium,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 3,
                                     ),
-                                  ],
-                                ),
+                                    decoration: BoxDecoration(
+                                      color: colorScheme
+                                          .surfaceContainerHighest,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      face.isAnalog ? 'Analog' : 'Digital',
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(fontSize: 11),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              IconButton(
-                                key: Key('favorite_face_${face.id}'),
-                                tooltip: 'Favorite ${face.name}',
-                                onPressed: () =>
-                                    customNotifier.toggleFavorite(face.id),
-                                icon: Icon(
-                                  isFav
-                                      ? Icons.favorite_rounded
-                                      : Icons.favorite_border_rounded,
-                                  color: isFav
-                                      ? const Color(0xFFEF4444)
-                                      : colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              Icon(
-                                isSelected
-                                    ? Icons.check_circle_rounded
-                                    : Icons.radio_button_unchecked_rounded,
-                                color: isSelected
-                                    ? colorScheme.primary
-                                    : colorScheme.onSurfaceVariant,
-                                size: 28,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Center(
-                            child: LiveWatchFaceView(
-                              snapshot: snapshot,
-                              face: face,
-                              dialDiameter: 204,
-                              customization: customization,
                             ),
+                            IconButton(
+                              tooltip: l10n.text('favorites'),
+                              onPressed: () =>
+                                  customNotifier.toggleFavorite(face.id),
+                              icon: Icon(
+                                isFav
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                size: 20,
+                                color: isFav
+                                    ? colorScheme.secondary
+                                    : colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            if (isSelected)
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: colorScheme.secondary,
+                                ),
+                              ),
+                          ],
+                        ),
+                        Text(
+                          face.description,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Center(
+                          child: LiveWatchFaceView(
+                            snapshot: snapshot,
+                            face: face,
+                            dialDiameter: 185,
+                            customization: customization,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   );
                 },
@@ -270,27 +289,6 @@ class _WatchFacesScreenState extends ConsumerState<WatchFacesScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _FilterPill extends StatelessWidget {
-  const _FilterPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
     );
   }
 }

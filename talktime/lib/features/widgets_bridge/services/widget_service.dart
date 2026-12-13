@@ -11,6 +11,7 @@ abstract class WidgetService {
   Future<void> syncPayload(WidgetSyncPayload payload);
   Future<bool> isPinWidgetSupported();
   Future<void> requestPinLargeWidget();
+  Future<void> requestPinWorldClockWidget();
   Future<Uri?> getInitialWidgetLaunchUri();
   Stream<Uri?> get widgetClicks;
 }
@@ -24,6 +25,7 @@ class HomeWidgetBridgeService implements WidgetService {
     'TalkTimeSmallWidgetProvider',
     'TalkTimeMediumWidgetProvider',
     'TalkTimeLargeWidgetProvider',
+    'TalkTimeWorldClockWidgetProvider',
   ];
 
   @override
@@ -108,6 +110,22 @@ class HomeWidgetBridgeService implements WidgetService {
         'widget_face_png_path',
         payload.renderedFacePngPath,
       );
+      await HomeWidget.saveWidgetData<String>(
+        'widget_face_backdrop_png_path',
+        payload.renderedBackdropPngPath,
+      );
+      await HomeWidget.saveWidgetData<int>(
+        'widget_face_minute_key',
+        payload.renderedMinuteKey,
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'world_clock_cities_json',
+        payload.worldClockCitiesJson,
+      );
+      await HomeWidget.saveWidgetData<bool>(
+        'app_is_dark_theme',
+        payload.appIsDarkTheme,
+      );
 
       for (final String provider in _androidProviders) {
         await HomeWidget.updateWidget(
@@ -142,6 +160,20 @@ class HomeWidgetBridgeService implements WidgetService {
       await HomeWidget.requestPinWidget(
         name: 'TalkTimeLargeWidgetProvider',
         androidName: 'TalkTimeLargeWidgetProvider',
+      );
+    } on MissingPluginException {
+      // Safe no-op on unsupported OS / tests.
+    } on PlatformException {
+      // Ignore if launcher blocks pinning.
+    }
+  }
+
+  @override
+  Future<void> requestPinWorldClockWidget() async {
+    try {
+      await HomeWidget.requestPinWidget(
+        name: 'TalkTimeWorldClockWidgetProvider',
+        androidName: 'TalkTimeWorldClockWidgetProvider',
       );
     } on MissingPluginException {
       // Safe no-op on unsupported OS / tests.

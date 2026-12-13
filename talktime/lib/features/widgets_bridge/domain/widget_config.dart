@@ -55,6 +55,10 @@ class WidgetSyncPayload {
     required this.languageCode,
     required this.ttsLocale,
     this.renderedFacePngPath = '',
+    this.renderedBackdropPngPath = '',
+    this.renderedMinuteKey = 0,
+    this.worldClockCitiesJson = '[]',
+    this.appIsDarkTheme = true,
   });
 
   final String watchFaceId;
@@ -74,4 +78,8 @@ class WidgetSyncPayload {
   final String languageCode;
   final String ttsLocale;
   final String renderedFacePngPath;
+  final String renderedBackdropPngPath;
+  final int renderedMinuteKey;
+  final String worldClockCitiesJson;
+  final bool appIsDarkTheme;
 }

@@ -8,7 +8,6 @@ class AccessibleCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.semanticLabel,
-    this.semanticHint,
     this.padding = const EdgeInsets.all(AppSpacing.md),
     this.enableHaptics = true,
   });
@@ -16,58 +15,49 @@ class AccessibleCard extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   final String? semanticLabel;
-  final String? semanticHint;
   final EdgeInsetsGeometry padding;
   final bool enableHaptics;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final BorderRadius borderRadius = BorderRadius.circular(
-      AppSpacing.cardRadiusStandard,
-    );
+    final ColorScheme colorScheme = theme.colorScheme;
+    final BorderRadius radius = BorderRadius.circular(20);
 
-    final Widget content = Card(
-      child: InkWell(
-        borderRadius: borderRadius,
-        onTap: onTap == null
-            ? null
-            : () {
-                if (enableHaptics) {
-                  HapticFeedback.selectionClick();
-                }
-                onTap!();
-              },
-        child: Padding(
-          padding: padding,
-          child: child,
-        ),
+    Widget content = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: radius,
+        border: Border.all(color: colorScheme.outline, width: 1.2),
       ),
+      child: child,
     );
 
-    if (semanticLabel == null && onTap == null) {
-      return content;
+    if (onTap != null) {
+      content = Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () {
+            if (enableHaptics) {
+              HapticFeedback.selectionClick();
+            }
+            onTap!();
+          },
+          child: content,
+        ),
+      );
     }
 
-    return MergeSemantics(
-      child: Semantics(
-        button: onTap != null,
+    if (semanticLabel != null) {
+      return Semantics(
         label: semanticLabel,
-        hint: semanticHint,
-        container: true,
-        child: Focus(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: borderRadius,
-              border: Border.all(
-                color: theme.colorScheme.outline.withValues(alpha: 0.2),
-                width: 0.5,
-              ),
-            ),
-            child: content,
-          ),
-        ),
-      ),
-    );
+        button: onTap != null,
+        child: content,
+      );
+    }
+
+    return content;
   }
 }

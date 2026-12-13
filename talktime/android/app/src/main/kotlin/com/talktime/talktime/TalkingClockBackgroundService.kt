@@ -3,24 +3,33 @@ package com.talktime.talktime
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.core.app.NotificationCompat
+import org.json.JSONArray
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
+/**
+ * On-demand transient speech service: starts only when an announcement or widget
+ * speech trigger is needed, speaks the phrase via TextToSpeech, and immediately
+ * shuts down (stopForeground + stopSelf) once finished.
+ */
 class TalkingClockBackgroundService : Service(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var pendingPhrase: String? = null
     private var pendingLocale: Locale = Locale.US
+    private val shutdownHandler = Handler(Looper.getMainLooper())
+    private val autoStopRunnable = Runnable { shutdownAndStopSelf() }
 
     override fun onCreate() {
         super.onCreate()
@@ -29,23 +38,37 @@ class TalkingClockBackgroundService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val prefs = getSharedPreferences(TalkingClockAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE)
-        val interval = prefs.getInt(TalkingClockAlarmReceiver.KEY_INTERVAL, 15)
-        startForeground(NOTIFICATION_ID, buildForegroundNotification(interval))
-
-        if (intent?.action == ACTION_SPEAK_NOW) {
-            val langCode = intent.getStringExtra(TalkingClockAlarmReceiver.KEY_LANG_CODE) ?: "en"
-            val ttsLocaleTag = intent.getStringExtra(TalkingClockAlarmReceiver.KEY_TTS_LOCALE) ?: "en-US"
-            val use24h = intent.getBooleanExtra(TalkingClockAlarmReceiver.KEY_USE_24H, false)
-            val includeDate = intent.getBooleanExtra(TalkingClockAlarmReceiver.KEY_INCLUDE_DATE, true)
-
-            pendingLocale = Locale.forLanguageTag(ttsLocaleTag)
-            pendingPhrase = buildLocalizedPhrase(langCode, use24h, includeDate)
-            if (ttsReady) {
-                speakPending()
-            }
+        val action = intent?.action
+        if (action != ACTION_SPEAK_NOW && action != ACTION_SPEAK_WORLD_CLOCK) {
+            // Not needed right now -> turn off immediately without staying active
+            startForeground(NOTIFICATION_ID, buildTransientNotification())
+            shutdownAndStopSelf()
+            return START_NOT_STICKY
         }
-        return START_STICKY
+
+        startForeground(NOTIFICATION_ID, buildTransientNotification())
+
+        val langCode = intent.getStringExtra(TalkingClockAlarmReceiver.KEY_LANG_CODE) ?: "en"
+        val ttsLocaleTag = intent.getStringExtra(TalkingClockAlarmReceiver.KEY_TTS_LOCALE) ?: "en-US"
+        val use24h = intent.getBooleanExtra(TalkingClockAlarmReceiver.KEY_USE_24H, false)
+        val includeDate = intent.getBooleanExtra(TalkingClockAlarmReceiver.KEY_INCLUDE_DATE, true)
+
+        pendingLocale = Locale.forLanguageTag(ttsLocaleTag)
+        pendingPhrase = if (action == ACTION_SPEAK_WORLD_CLOCK) {
+            val citiesJson = intent.getStringExtra("world_clock_cities_json") ?: "[]"
+            buildWorldClockPhrase(citiesJson, use24h)
+        } else {
+            buildLocalizedPhrase(langCode, use24h, includeDate)
+        }
+
+        // Safety watchdog: guarantee service terminates within 12s even if TTS stalls
+        shutdownHandler.removeCallbacks(autoStopRunnable)
+        shutdownHandler.postDelayed(autoStopRunnable, 12_000L)
+
+        if (ttsReady) {
+            speakPending()
+        }
+        return START_NOT_STICKY
     }
 
     override fun onInit(status: Int) {
@@ -55,39 +78,76 @@ class TalkingClockBackgroundService : Service(), TextToSpeech.OnInitListener {
                 override fun onStart(utteranceId: String?) {}
 
                 override fun onDone(utteranceId: String?) {
-                    stopIfContinuousScheduleDisabled()
+                    if (pendingPhrase.isNullOrBlank()) {
+                        shutdownAndStopSelf()
+                    } else {
+                        speakPending()
+                    }
                 }
 
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) {
-                    stopIfContinuousScheduleDisabled()
+                    shutdownAndStopSelf()
                 }
             })
             speakPending()
+        } else {
+            shutdownAndStopSelf()
         }
     }
 
-    private fun stopIfContinuousScheduleDisabled() {
-        val prefs = getSharedPreferences(TalkingClockAlarmReceiver.PREFS_NAME, Context.MODE_PRIVATE)
-        val continuousEnabled = prefs.getBoolean(TalkingClockAlarmReceiver.KEY_ENABLED, false)
-        if (!continuousEnabled) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                stopForeground(STOP_FOREGROUND_REMOVE)
-            } else {
-                @Suppress("DEPRECATION")
-                stopForeground(true)
-            }
-            stopSelf()
+    private fun shutdownAndStopSelf() {
+        shutdownHandler.removeCallbacks(autoStopRunnable)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
         }
+        stopSelf()
     }
 
     private fun speakPending() {
-        val phrase = pendingPhrase ?: return
-        val engine = tts ?: return
+        val phrase = pendingPhrase
+        if (phrase.isNullOrBlank()) {
+            shutdownAndStopSelf()
+            return
+        }
+        val engine = tts
+        if (engine == null) {
+            shutdownAndStopSelf()
+            return
+        }
         engine.language = pendingLocale
         engine.setSpeechRate(0.95f)
         engine.speak(phrase, TextToSpeech.QUEUE_FLUSH, null, "talktime_bg_utterance")
         pendingPhrase = null
+    }
+
+    private fun buildWorldClockPhrase(citiesJson: String, use24h: Boolean): String {
+        val timeFmt = SimpleDateFormat(if (use24h) "HH:mm" else "h:mm a", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        return try {
+            val arr = JSONArray(citiesJson)
+            if (arr.length() == 0) {
+                return buildLocalizedPhrase("en", use24h, false)
+            }
+            val parts = mutableListOf<String>()
+            val limit = arr.length().coerceAtMost(5)
+            for (i in 0 until limit) {
+                val obj = arr.getJSONObject(i)
+                val name = obj.optString("cityName", "City")
+                val offsetMin = obj.optInt("utcOffsetMinutes", 0)
+                val cityCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                    add(Calendar.MINUTE, offsetMin)
+                }
+                parts.add("In $name, ${timeFmt.format(cityCal.time)}")
+            }
+            parts.joinToString(". ") + "."
+        } catch (_: Exception) {
+            buildLocalizedPhrase("en", use24h, false)
+        }
     }
 
     private fun buildLocalizedPhrase(langCode: String, use24h: Boolean, includeDate: Boolean): String {
@@ -120,21 +180,12 @@ class TalkingClockBackgroundService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun buildForegroundNotification(intervalMinutes: Int): Notification {
-        val openAppIntent = Intent(this, MainActivity::class.java)
-        val pendingOpen = PendingIntent.getActivity(
-            this,
-            0,
-            openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
+    private fun buildTransientNotification(): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("TalkTime Talking Clock Active")
-            .setContentText("Announcing time automatically every $intervalMinutes min")
+            .setContentTitle("TalkTime")
+            .setContentText("Announcing current time...")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setOngoing(true)
-            .setContentIntent(pendingOpen)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
 
@@ -142,10 +193,10 @@ class TalkingClockBackgroundService : Service(), TextToSpeech.OnInitListener {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "TalkTime Talking Clock Service",
+                "TalkTime Voice Announcements",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Keeps automatic spoken time announcements active in the background"
+                description = "Briefly active while speaking scheduled time announcements"
             }
             val manager = getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(channel)
@@ -153,6 +204,7 @@ class TalkingClockBackgroundService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        shutdownHandler.removeCallbacks(autoStopRunnable)
         tts?.stop()
         tts?.shutdown()
         super.onDestroy()
@@ -162,6 +214,7 @@ class TalkingClockBackgroundService : Service(), TextToSpeech.OnInitListener {
 
     companion object {
         const val ACTION_SPEAK_NOW = "com.talktime.talktime.ACTION_SPEAK_NOW"
+        const val ACTION_SPEAK_WORLD_CLOCK = "com.talktime.talktime.ACTION_SPEAK_WORLD_CLOCK"
         private const val CHANNEL_ID = "talktime_foreground_clock_channel"
         private const val NOTIFICATION_ID = 7071
     }

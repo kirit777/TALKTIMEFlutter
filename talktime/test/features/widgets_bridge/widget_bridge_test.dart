@@ -21,6 +21,7 @@ class _RecordingWidgetService implements WidgetService {
   final StreamController<Uri?> _clickController =
       StreamController<Uri?>.broadcast();
   bool pinRequested = false;
+  bool worldClockPinRequested = false;
 
   @override
   Future<void> initialize() async {}
@@ -36,6 +37,11 @@ class _RecordingWidgetService implements WidgetService {
   @override
   Future<void> requestPinLargeWidget() async {
     pinRequested = true;
+  }
+
+  @override
+  Future<void> requestPinWorldClockWidget() async {
+    worldClockPinRequested = true;
   }
 
   @override
@@ -56,7 +62,7 @@ class _RecordingWidgetService implements WidgetService {
 void main() {
   group('WidgetConfigNotifier & WidgetService Synchronization', () {
     test(
-      'Syncs selected analog/digital face, transparent background, and language to widgets',
+      'Syncs selected analog/digital face, World Clock cities, and transparent background to widgets',
       () async {
         final TestStorageService storage = TestStorageService();
         final _RecordingWidgetService widgetService =
@@ -82,8 +88,11 @@ void main() {
         );
         expect(widgetService.syncedPayloads.last.isAnalog, isTrue);
         expect(widgetService.syncedPayloads.last.transparentBackground, isTrue);
+        expect(
+          widgetService.syncedPayloads.last.worldClockCitiesJson,
+          contains('New Delhi'),
+        );
 
-        // Switch to a digital watch face -> widget payload updates immediately
         await container
             .read(homeDashboardProvider.notifier)
             .selectWatchFace(
@@ -100,7 +109,10 @@ void main() {
         await container
             .read(widgetConfigProvider.notifier)
             .setTransparentBackground(false);
-        expect(storage.getBool(StorageKeys.widgetTransparentBackground), isFalse);
+        expect(
+          storage.getBool(StorageKeys.widgetTransparentBackground),
+          isFalse,
+        );
         expect(widgetService.syncedPayloads.last.transparentBackground, isFalse);
       },
     );
@@ -140,7 +152,7 @@ void main() {
     );
 
     testWidgets(
-      'Widgets screen renders selected Analog/Digital face across Small, Medium & Large previews',
+      'Widgets screen renders selected face previews and World Clock Large Widget preview',
       (tester) async {
         tester.view.physicalSize = const Size(412, 915);
         tester.view.devicePixelRatio = 1.0;

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:talktime/core/theme/app_spacing.dart';
+import 'package:talktime/core/constants/app_constants.dart';
 
 class AccessibleActionButton extends StatelessWidget {
   const AccessibleActionButton({
@@ -8,69 +8,63 @@ class AccessibleActionButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
-    this.semanticLabel,
-    this.semanticHint,
-    this.isPrimary = true,
+    this.isPrimary = false,
     this.enableHaptics = true,
-    this.expandWidth = true,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
-  final String? semanticLabel;
-  final String? semanticHint;
   final bool isPrimary;
   final bool enableHaptics;
-  final bool expandWidth;
-
-  void _handlePress() {
-    if (onPressed == null) return;
-    if (enableHaptics) {
-      HapticFeedback.mediumImpact();
-    }
-    onPressed!();
-  }
 
   @override
   Widget build(BuildContext context) {
-    final Widget buttonChild = Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (icon != null) ...[
-          Icon(icon, size: 22),
-          const SizedBox(width: AppSpacing.sm),
-        ],
-        Flexible(
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+
+    void handleTap() {
+      if (onPressed == null) return;
+      if (enableHaptics) {
+        HapticFeedback.selectionClick();
+      }
+      onPressed!();
+    }
+
+    final Widget labelWidget = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     );
 
-    final Widget button = isPrimary
-        ? ElevatedButton(
-            onPressed: onPressed == null ? null : _handlePress,
-            child: buttonChild,
-          )
-        : OutlinedButton(
-            onPressed: onPressed == null ? null : _handlePress,
-            child: buttonChild,
-          );
+    if (isPrimary) {
+      return SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(double.infinity, AppConstants.minTouchTarget),
+            shape: const StadiumBorder(),
+          ),
+          onPressed: onPressed == null ? null : handleTap,
+          icon: icon != null ? Icon(icon, size: 20) : const SizedBox.shrink(),
+          label: labelWidget,
+        ),
+      );
+    }
 
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        enabled: onPressed != null,
-        label: semanticLabel ?? label,
-        hint: semanticHint,
-        child: expandWidth
-            ? SizedBox(width: double.infinity, child: button)
-            : button,
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(double.infinity, AppConstants.minTouchTarget),
+          backgroundColor: colorScheme.surfaceContainerHighest,
+          side: BorderSide(color: colorScheme.outline, width: 1.2),
+          shape: const StadiumBorder(),
+        ),
+        onPressed: onPressed == null ? null : handleTap,
+        icon: icon != null
+            ? Icon(icon, size: 20, color: colorScheme.primary)
+            : const SizedBox.shrink(),
+        label: labelWidget,
       ),
     );
   }

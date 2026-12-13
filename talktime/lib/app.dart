@@ -63,7 +63,6 @@ class _TalkTimeAppState extends ConsumerState<TalkTimeApp> {
     final AppLocalizations l10n = ref.watch(l10nProvider);
     final GoRouter router = ref.watch(appRouterProvider);
 
-    // Keep foreground auto-announcements, reminders & home screen widgets active
     ref.watch(autoAnnouncementCoordinatorProvider);
     ref.watch(reminderAutoAnnouncerProvider);
     ref.watch(widgetAutoSyncCoordinatorProvider);

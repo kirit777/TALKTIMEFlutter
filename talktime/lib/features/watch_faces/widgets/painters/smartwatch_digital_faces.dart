@@ -8,6 +8,12 @@ import 'package:talktime/features/watch_faces/domain/watch_face_descriptor.dart'
 class SmartwatchDigitalFaces {
   const SmartwatchDigitalFaces._();
 
+  static String _shortDay(String weekday) {
+    final String trimmed = weekday.trim();
+    if (trimmed.length <= 3) return trimmed.toUpperCase();
+    return trimmed.substring(0, 3).toUpperCase();
+  }
+
   static bool supports(WatchFaceRenderStyle style) {
     switch (style) {
       case WatchFaceRenderStyle.cyberCircuitHud:
@@ -272,42 +278,44 @@ class _StandardHudLayout extends StatelessWidget {
       ),
     );
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        Text(
-          snapshot.weekdayText.toUpperCase(),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.85),
-            fontSize: size * 0.055,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.4,
-          ),
-        ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(snapshot.digitalMainText, style: digitStyle),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.schedule_rounded, color: accent, size: size * 0.06),
-            const SizedBox(width: 4),
-            Text(
-              snapshot.showSeconds
-                  ? '${snapshot.secondsText.replaceAll(':', '')}s • ${snapshot.periodLabel}'
-                  : snapshot.periodLabel,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: size * 0.055,
-                fontWeight: FontWeight.w700,
-              ),
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          Text(
+            snapshot.weekdayText.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.85),
+              fontSize: size * 0.055,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.4,
             ),
-          ],
-        ),
-      ],
+          ),
+          const SizedBox(height: 6),
+          Text(snapshot.digitalMainText, style: digitStyle),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.schedule_rounded, color: accent, size: size * 0.06),
+              const SizedBox(width: 4),
+              Text(
+                snapshot.showSeconds
+                    ? '${snapshot.secondsText.replaceAll(':', '')}s • ${snapshot.periodLabel}'
+                    : snapshot.periodLabel,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: size * 0.055,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -351,44 +359,47 @@ class _VelocitySportFace extends StatelessWidget {
           if (!backdropOnly)
             Padding(
               padding: EdgeInsets.all(size * 0.12),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    snapshot.weekdayText.substring(0, 3).toUpperCase(),
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: size * 0.06,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    hours,
-                    style: typo.applyTo(
-                      TextStyle(
-                        fontSize: size * 0.26,
-                        height: 0.92,
-                        fontWeight: FontWeight.w900,
-                        fontStyle: FontStyle.italic,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      SmartwatchDigitalFaces._shortDay(snapshot.weekdayText),
+                      style: TextStyle(
                         color: Colors.white,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                        fontSize: size * 0.06,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                  Text(
-                    mins,
-                    style: typo.applyTo(
-                      TextStyle(
-                        fontSize: size * 0.26,
-                        height: 0.92,
-                        fontWeight: FontWeight.w900,
-                        fontStyle: FontStyle.italic,
-                        color: accent,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    Text(
+                      hours,
+                      style: typo.applyTo(
+                        TextStyle(
+                          fontSize: size * 0.25,
+                          height: 0.92,
+                          fontWeight: FontWeight.w900,
+                          fontStyle: FontStyle.italic,
+                          color: Colors.white,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    Text(
+                      mins,
+                      style: typo.applyTo(
+                        TextStyle(
+                          fontSize: size * 0.25,
+                          height: 0.92,
+                          fontWeight: FontWeight.w900,
+                          fontStyle: FontStyle.italic,
+                          color: accent,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -437,51 +448,52 @@ class _NebulaStackedLayout extends StatelessWidget {
     final String hours = parts.first.padLeft(2, '0');
     final String mins = parts.length > 1 ? parts[1] : '00';
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        Text(
-          snapshot.weekdayText,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.8),
-            fontSize: size * 0.052,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            snapshot.weekdayText,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.85),
+              fontSize: size * 0.052,
+            ),
           ),
-        ),
-        Column(
-          children: [
-            Text(
-              hours,
-              style: typo.applyTo(
-                TextStyle(
-                  fontSize: size * 0.25,
-                  height: 0.95,
-                  fontWeight: FontWeight.w300,
-                  color: Colors.white,
-                ),
+          const SizedBox(height: 4),
+          Text(
+            hours,
+            style: typo.applyTo(
+              TextStyle(
+                fontSize: size * 0.24,
+                height: 0.95,
+                fontWeight: FontWeight.w300,
+                color: Colors.white,
               ),
             ),
-            Text(
-              mins,
-              style: typo.applyTo(
-                TextStyle(
-                  fontSize: size * 0.25,
-                  height: 0.95,
-                  fontWeight: FontWeight.w400,
-                  color: Colors.white,
-                ),
+          ),
+          Text(
+            mins,
+            style: typo.applyTo(
+              TextStyle(
+                fontSize: size * 0.24,
+                height: 0.95,
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
               ),
             ),
-          ],
-        ),
-        Text(
-          snapshot.periodLabel,
-          style: TextStyle(
-            color: accent,
-            fontSize: size * 0.055,
-            fontWeight: FontWeight.w800,
           ),
-        ),
-      ],
+          const SizedBox(height: 4),
+          Text(
+            snapshot.periodLabel,
+            style: TextStyle(
+              color: accent,
+              fontSize: size * 0.055,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -504,7 +516,7 @@ class _PixelAlpineLayout extends StatelessWidget {
       children: [
         SizedBox(height: size * 0.04),
         Text(
-          snapshot.weekdayText.substring(0, 3).toUpperCase(),
+          SmartwatchDigitalFaces._shortDay(snapshot.weekdayText),
           style: TextStyle(
             color: accent,
             fontSize: size * 0.06,
@@ -552,6 +564,8 @@ class _SynthwaveLayout extends StatelessWidget {
         SizedBox(height: size * 0.05),
         Text(
           snapshot.weekdayText.toUpperCase(),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: Colors.white,
             fontSize: size * 0.052,
@@ -621,28 +635,31 @@ class _TacticalGridFace extends StatelessWidget {
                 ),
               ),
             )
-          : Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _HudBox(
-                      text: snapshot.weekdayText.substring(0, 3).toUpperCase(),
-                      accent: accent,
-                      fontSize: size * 0.055,
-                    ),
-                    const SizedBox(width: 8),
-                    _HudBox(
-                      text: snapshot.periodLabel,
-                      accent: accent,
-                      fontSize: size * 0.055,
-                    ),
-                  ],
-                ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
+          : FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _HudBox(
+                        text: SmartwatchDigitalFaces._shortDay(
+                          snapshot.weekdayText,
+                        ),
+                        accent: accent,
+                        fontSize: size * 0.055,
+                      ),
+                      const SizedBox(width: 8),
+                      _HudBox(
+                        text: snapshot.periodLabel,
+                        accent: accent,
+                        fontSize: size * 0.055,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
                     snapshot.digitalMainText,
                     style: typo.applyTo(
                       TextStyle(
@@ -653,13 +670,14 @@ class _TacticalGridFace extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
-                _HudBox(
-                  text: snapshot.timeZoneSummary,
-                  accent: accent,
-                  fontSize: size * 0.045,
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  _HudBox(
+                    text: snapshot.timeZoneSummary,
+                    accent: accent,
+                    fontSize: size * 0.045,
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -732,6 +750,8 @@ class _OrbitalLayout extends StatelessWidget {
         ),
         Text(
           snapshot.weekdayText,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: accent,
             fontSize: size * 0.055,
@@ -784,46 +804,51 @@ class _HalftoneDotFace extends StatelessWidget {
                 ),
               ),
             )
-          : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CustomPaint(
-                      size: Size(size * 0.34, size * 0.24),
-                      painter: _HalftoneDigitsPainter(digits: hours, color: accent),
-                    ),
-                    SizedBox(height: size * 0.04),
-                    CustomPaint(
-                      size: Size(size * 0.34, size * 0.24),
-                      painter: _HalftoneDigitsPainter(digits: mins, color: accent),
-                    ),
-                  ],
-                ),
-                SizedBox(width: size * 0.05),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      snapshot.weekdayText.substring(0, 3).toUpperCase(),
-                      style: TextStyle(
-                        color: accent,
-                        fontSize: size * 0.055,
-                        fontWeight: FontWeight.w800,
+          : FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CustomPaint(
+                        size: Size(size * 0.34, size * 0.24),
+                        painter:
+                            _HalftoneDigitsPainter(digits: hours, color: accent),
                       ),
-                    ),
-                    Text(
-                      snapshot.periodLabel,
-                      style: TextStyle(
-                        color: accent.withValues(alpha: 0.75),
-                        fontSize: size * 0.05,
+                      SizedBox(height: size * 0.04),
+                      CustomPaint(
+                        size: Size(size * 0.34, size * 0.24),
+                        painter:
+                            _HalftoneDigitsPainter(digits: mins, color: accent),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                  SizedBox(width: size * 0.05),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        SmartwatchDigitalFaces._shortDay(snapshot.weekdayText),
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: size * 0.055,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        snapshot.periodLabel,
+                        style: TextStyle(
+                          color: accent.withValues(alpha: 0.75),
+                          fontSize: size * 0.05,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -881,14 +906,20 @@ class _CircuitTracePainter extends CustomPainter {
       ..strokeWidth = 2.0
       ..style = PaintingStyle.stroke;
     canvas.drawArc(
-      Rect.fromCircle(center: Offset(size.width / 2, size.height / 2), radius: size.width * 0.44),
+      Rect.fromCircle(
+        center: Offset(size.width / 2, size.height / 2),
+        radius: size.width * 0.44,
+      ),
       -math.pi * 0.85,
       math.pi * 0.7,
       false,
       p,
     );
     canvas.drawArc(
-      Rect.fromCircle(center: Offset(size.width / 2, size.height / 2), radius: size.width * 0.44),
+      Rect.fromCircle(
+        center: Offset(size.width / 2, size.height / 2),
+        radius: size.width * 0.44,
+      ),
       math.pi * 0.15,
       math.pi * 0.7,
       false,
@@ -909,8 +940,18 @@ class _NebulaWavePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final Path wave = Path()
       ..moveTo(0, size.height * 0.62)
-      ..quadraticBezierTo(size.width * 0.35, size.height * 0.38, size.width * 0.68, size.height * 0.58)
-      ..quadraticBezierTo(size.width * 0.85, size.height * 0.68, size.width, size.height * 0.45);
+      ..quadraticBezierTo(
+        size.width * 0.35,
+        size.height * 0.38,
+        size.width * 0.68,
+        size.height * 0.58,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.85,
+        size.height * 0.68,
+        size.width,
+        size.height * 0.45,
+      );
     canvas.drawPath(
       wave,
       Paint()
@@ -984,7 +1025,11 @@ class _EarthHorizonPainter extends CustomPainter {
         ..color = glowColor.withValues(alpha: 0.55)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
     );
-    canvas.drawCircle(planetCenter, planetR * 0.96, Paint()..color = const Color(0xFF0C4A6E));
+    canvas.drawCircle(
+      planetCenter,
+      planetR * 0.96,
+      Paint()..color = const Color(0xFF0C4A6E),
+    );
   }
 
   @override
@@ -1025,7 +1070,12 @@ class _GoldRibbonPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final Path ribbon = Path()
       ..moveTo(0, size.height * 0.68)
-      ..quadraticBezierTo(size.width * 0.45, size.height * 0.54, size.width, size.height * 0.64);
+      ..quadraticBezierTo(
+        size.width * 0.45,
+        size.height * 0.54,
+        size.width,
+        size.height * 0.64,
+      );
     canvas.drawPath(
       ribbon,
       Paint()

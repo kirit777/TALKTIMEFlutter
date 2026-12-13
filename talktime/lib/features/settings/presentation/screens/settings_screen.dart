@@ -73,7 +73,7 @@ class SettingsScreen extends ConsumerWidget {
                         padding: const EdgeInsets.only(bottom: 6),
                         child: InkWell(
                           key: Key('language_option_${lang.code}'),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           onTap: () async {
                             Navigator.of(sheetContext).pop();
                             await localeNotifier.setLanguage(lang);
@@ -81,19 +81,19 @@ class SettingsScreen extends ConsumerWidget {
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
+                              horizontal: 14,
                               vertical: 12,
                             ),
                             decoration: BoxDecoration(
                               color: isSelected
                                   ? colorScheme.primary.withValues(alpha: 0.14)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
+                                  : colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: isSelected
                                     ? colorScheme.primary
-                                    : colorScheme.outline.withValues(alpha: 0.5),
-                                width: isSelected ? 1.8 : 1.0,
+                                    : colorScheme.outline,
+                                width: isSelected ? 1.6 : 1.0,
                               ),
                             ),
                             child: Row(
@@ -214,7 +214,7 @@ class SettingsScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            // 1. Compact Selected Language Selector
+            // 1. Language Selector
             AccessibleCard(
               key: const Key('language_selector_tile'),
               enableHaptics: themeState.hapticFeedbackEnabled,
@@ -270,7 +270,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // 2. Quick Voice, Schedule & Widget Shortcuts
+            // 2. Quick Studio & Tools Shortcuts
             AccessibleCard(
               child: Column(
                 children: [
@@ -297,6 +297,23 @@ class SettingsScreen extends ConsumerWidget {
                     isPrimary: false,
                     enableHaptics: themeState.hapticFeedbackEnabled,
                     onPressed: () => context.push(AppConstants.widgetsRoute),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  AccessibleActionButton(
+                    label: l10n.text('reminders_title'),
+                    icon: Icons.cake_rounded,
+                    isPrimary: false,
+                    enableHaptics: themeState.hapticFeedbackEnabled,
+                    onPressed: () => context.push(AppConstants.remindersRoute),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  AccessibleActionButton(
+                    label: l10n.text('voice_control_title'),
+                    icon: Icons.mic_rounded,
+                    isPrimary: false,
+                    enableHaptics: themeState.hapticFeedbackEnabled,
+                    onPressed: () =>
+                        context.push(AppConstants.voiceControlRoute),
                   ),
                 ],
               ),
@@ -411,12 +428,12 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   AccessibleActionButton(
-                    label: l10n.text('system_theme'),
-                    icon: Icons.brightness_auto_rounded,
-                    isPrimary: themeState.themeMode == ThemeMode.system,
+                    label: l10n.text('dark_theme'),
+                    icon: Icons.dark_mode_rounded,
+                    isPrimary: themeState.themeMode == ThemeMode.dark,
                     enableHaptics: themeState.hapticFeedbackEnabled,
                     onPressed: () =>
-                        themeNotifier.setThemeMode(ThemeMode.system),
+                        themeNotifier.setThemeMode(ThemeMode.dark),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   AccessibleActionButton(
@@ -429,12 +446,12 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   AccessibleActionButton(
-                    label: l10n.text('dark_theme'),
-                    icon: Icons.dark_mode_rounded,
-                    isPrimary: themeState.themeMode == ThemeMode.dark,
+                    label: l10n.text('system_theme'),
+                    icon: Icons.brightness_auto_rounded,
+                    isPrimary: themeState.themeMode == ThemeMode.system,
                     enableHaptics: themeState.hapticFeedbackEnabled,
                     onPressed: () =>
-                        themeNotifier.setThemeMode(ThemeMode.dark),
+                        themeNotifier.setThemeMode(ThemeMode.system),
                   ),
                 ],
               ),
